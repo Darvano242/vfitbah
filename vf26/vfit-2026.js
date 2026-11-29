@@ -2113,7 +2113,77 @@ function ReportsPanel(p){
     h('div',{className:'vf26-bars'},weeks.map(function(w,i){return h('div',{key:i,className:'bar'},h('span',{className:'v'},w.n),h('i',{style:{height:Math.max(3,Math.round(w.n/wmax*120))+'px'}}),h('span',{className:'l'},opsDay(w.a)));}))),
    h('section',{className:'vf26-ops-card'},h('header',null,h('h3',null,'Packages by type, all time')),
     h('table',{className:'vf26-ops-table'},h('tbody',null,Object.keys(types).sort(function(a,b){return types[b]-types[a];}).slice(0,8).map(function(k){return h('tr',{key:k},h('td',null,k),h('td',null,types[k]));})))))),
+  st.loading||st.error?null:h(RevenueWhy,{pkgs:st.pkgs||[],clients:clients}),
   h('p',{className:'vf26-ops-note'},'Revenue is the price saved on each package when it was created. Packages saved without a price count as $0.'));
+}
+
+/* ---- Reports: why revenue moved, who did not renew, and what to do ----
+   Compares this month so far with the same days last month (a fair comparison mid-month), then lists the people
+   behind the change: clients who did not renew, paused packages and packages that expired with sessions left.
+   Every message is a starting draft to send yourself; nothing is sent automatically and no discount is promised. */
+function RevenueWhy(p){
+ var pkgs=p.pkgs||[],clients=p.clients||[],now=new Date();
+ var thisStart=new Date(now.getFullYear(),now.getMonth(),1),lastStart=new Date(now.getFullYear(),now.getMonth()-1,1);
+ var lastSame=new Date(Math.min(lastStart.getTime()+(now-thisStart),thisStart.getTime()));
+ var when=function(x){return tdDate(x.createdAt)||tdDate(x.purchaseDate);};
+ var inR=function(x,a,b){var t=when(x);return t&&t>=a&&t<b;};
+ var thisP=pkgs.filter(function(x){return inR(x,thisStart,new Date(now.getTime()+60000));}),lastP=pkgs.filter(function(x){return inR(x,lastStart,lastSame);}),lastFull=pkgs.filter(function(x){return inR(x,lastStart,thisStart);});
+ var sum=function(l){return l.reduce(function(a,x){return a+opsPrice(x);},0);};
+ var ids=function(l){var o={};l.forEach(function(x){if(x.clientId)o[x.clientId]=1;});return o;};
+ var thisBuyers=ids(thisP),lastBuyers=ids(lastP);
+ var firstBuy={};pkgs.forEach(function(x){var t=when(x);if(x.clientId&&t&&(!firstBuy[x.clientId]||t<firstBuy[x.clientId]))firstBuy[x.clientId]=t;});
+ var newThis=Object.keys(thisBuyers).filter(function(k){return firstBuy[k]>=thisStart;}).length,newLast=Object.keys(lastBuyers).filter(function(k){return firstBuy[k]>=lastStart&&firstBuy[k]<lastSame;}).length;
+ var byClient={};pkgs.forEach(function(x){if(x.clientId)(byClient[x.clientId]=byClient[x.clientId]||[]).push(x);});
+ var cById={};clients.forEach(function(c){cById[c.id]=c;});
+ var contact=function(x){var c=cById[x.clientId]||{};return {email:x.clientEmail||c.email,phone:c.phone||c.phoneNumber||x.clientPhone};};
+ var hasActive=function(id){return (byClient[id]||[]).some(function(x){return x.status==='active'&&(x.sessionsRemaining||0)>0&&!(tdDate(x.expiryDate)&&tdDate(x.expiryDate)<now);});};
+ var since=new Date(now.getTime()-60*86400000);
+ // Did not renew: a package ended (used up or expired) in the last 60 days, nothing active now, nothing bought this month.
+ var lapsedBy={};pkgs.forEach(function(x){if(!x.clientId||thisBuyers[x.clientId]||hasActive(x.clientId))return;
+  var end=tdDate(x.completedAt)||(x.status==='completed'?tdDate(x.lastSessionAt):null)||(tdDate(x.expiryDate)&&tdDate(x.expiryDate)<now?tdDate(x.expiryDate):null);
+  if(!end||end<since||end>now)return;var prev=lapsedBy[x.clientId];if(!prev||end>prev.end)lapsedBy[x.clientId]={pkg:x,end:end};});
+ var noRenew=Object.keys(lapsedBy).map(function(k){return lapsedBy[k];}).sort(function(a,b){return b.end-a.end;});
+ var paused=pkgs.filter(function(x){return x.status==='paused';});
+ var expiredLeft=pkgs.filter(function(x){var t=tdDate(x.expiryDate);return (x.sessionsRemaining||0)>0&&((t&&t<now&&x.status==='active')||x.status==='expired')&&(!t||t>=since);});
+ var typ=function(l){var o={};l.forEach(function(x){var k=x.packageType||x.packageName||'Other';o[k]=o[k]||{n:0,rev:0};o[k].n++;o[k].rev+=opsPrice(x);});return o;};
+ var tT=typ(thisP),tL=typ(lastP),types=Object.keys(Object.assign({},tT,tL));
+ var revThis=sum(thisP),revLast=sum(lastP),revDiff=revThis-revLast,buyDiff=Object.keys(thisBuyers).length-Object.keys(lastBuyers).length;
+ var avgThis=thisP.length?revThis/thisP.length:0,avgLast=lastP.length?revLast/lastP.length:0;
+ var dayLabel=now.getDate();
+ var lines=[];
+ lines.push((revDiff<0?'Revenue is down ':'Revenue is up ')+opsMoney(Math.abs(revDiff))+' compared with the first '+dayLabel+' days of last month ('+opsMoney(revThis)+' vs '+opsMoney(revLast)+'). Last month finished at '+opsMoney(sum(lastFull))+'.');
+ lines.push(buyDiff===0?'The same number of clients bought a package as by this point last month ('+Object.keys(thisBuyers).length+').':Math.abs(buyDiff)+' '+(Math.abs(buyDiff)===1?'client':'clients')+(buyDiff<0?' fewer':' more')+' bought a package than by this point last month ('+Object.keys(thisBuyers).length+' vs '+Object.keys(lastBuyers).length+').');
+ lines.push('Packages sold: '+thisP.length+' vs '+lastP.length+'. Average package: '+opsMoney(avgThis)+' vs '+opsMoney(avgLast)+'.');
+ lines.push('First-time buyers: '+newThis+' vs '+newLast+'.');
+ var drops=types.map(function(k){var a=tT[k]||{n:0,rev:0},b=tL[k]||{n:0,rev:0};return {k:k,dn:a.n-b.n,dr:a.rev-b.rev};}).sort(function(a,b){return a.dr-b.dr;});
+ if(drops[0]&&drops[0].dr<0)lines.push('Biggest drop by type: '+drops[0].k+' ('+(drops[0].dn>0?'+':'')+drops[0].dn+' packages, '+opsMoney(drops[0].dr)+').');
+ var todo=[];
+ if(noRenew.length)todo.push('Message the '+noRenew.length+' client'+(noRenew.length===1?'':'s')+' who did not renew (list below). A personal note from their coach works better than a group email.');
+ if(paused.length)todo.push('Check in with the '+paused.length+' paused client'+(paused.length===1?'':'s')+' and agree a restart date.');
+ if(expiredLeft.length)todo.push(expiredLeft.length+' client'+(expiredLeft.length===1?' has':'s have')+' sessions left on an expired package. Decide whether to reactivate them as a goodwill offer to bring them back.');
+ if(newThis<newLast)todo.push('Fewer first-time buyers than last month. Options to bring in new people: a referral reward for current clients, an Instagram ad aimed at Nassau with the free consultation as the offer, or a corporate wellness pitch.');
+ if(drops[0]&&drops[0].dr<0&&/group|semi/i.test(drops[0].k))todo.push('Semi private (group) sales fell the most. Post the open spots in this week’s groups and ask current clients to bring a friend.');
+ if(avgThis&&avgLast&&avgThis<avgLast*0.9)todo.push('People are buying smaller packages. When renewing, offer the larger package first and show what it saves.');
+ if(!todo.length)todo.push('Nothing urgent. Keep renewals moving from the Today tab.');
+ function list(rows,sub,msg){return rows.length?h('ul',{className:'vf26-ops-list'},rows.slice(0,12).map(function(r,i){var x=r.pkg||r;return h('li',{key:(x.id||'')+i},h('div',null,h('b',null,x.clientName||'Client'),h('small',null,sub(r))),h(OpsReach,{contact:contact(x),subject:'VFITNESS',text:msg(x)}));})):h('p',{className:'vf26-ops-empty'},'None.');}
+ var first=function(x){return opsFirst(x.clientName);};
+ return h('section',{className:'vf26-ops vf26-why','aria-label':'Why revenue moved'},
+  h('section',{className:'vf26-ops-card'+(revDiff<0?' bad':'')},h('header',null,h('h3',null,'Why revenue moved this month')),
+   h('ul',{className:'vf26-why-lines'},lines.map(function(t,i){return h('li',{key:i},t);}))),
+  h('div',{className:'vf26-ops-grid'},
+   h('section',{className:'vf26-ops-card bad'},h('header',null,h('h3',null,'Did not renew'),h('span',{className:'n'},noRenew.length)),
+    h('p',{className:'vf26-ops-note'},'Package ended in the last 60 days, nothing active and nothing bought since.'),
+    list(noRenew,function(r){return (r.pkg.packageName||r.pkg.packageType||'Package')+' ended '+opsDay(r.end)+(r.pkg.assignedTrainerName?' · '+r.pkg.assignedTrainerName:'');},
+     function(x){return 'Hi '+first(x)+', we miss you at VFITNESS. Your progress doesn’t have to start over. Want me to set you up for a session this week?';})),
+   h('section',{className:'vf26-ops-card warn'},h('header',null,h('h3',null,'Paused'),h('span',{className:'n'},paused.length)),
+    list(paused,function(x){return (x.packageName||'Package')+' · '+(x.sessionsRemaining||0)+' left'+(x.assignedTrainerName?' · '+x.assignedTrainerName:'');},
+     function(x){return 'Hi '+first(x)+', checking in. Your package is paused with '+(x.sessionsRemaining||0)+' sessions waiting. When would you like to start back?';})),
+   h('section',{className:'vf26-ops-card warn'},h('header',null,h('h3',null,'Expired with sessions left'),h('span',{className:'n'},expiredLeft.length)),
+    list(expiredLeft,function(x){return (x.sessionsRemaining||0)+' left · expired '+opsDay(tdDate(x.expiryDate));},
+     function(x){return 'Hi '+first(x)+', your package expired with '+(x.sessionsRemaining||0)+' sessions left. Let’s talk about getting you back in.';})),
+   h('section',{className:'vf26-ops-card'},h('header',null,h('h3',null,'What to do next')),
+    h('ol',{className:'vf26-why-todo'},todo.map(function(t,i){return h('li',{key:i},t);})))),
+  h('p',{className:'vf26-ops-note'},'Messages open in WhatsApp or email for you to edit and send. Nothing is sent automatically, and no discount is offered unless you add one.'));
 }
 window.VF26ReportsPanel=vfFenced(ReportsPanel,false);
 

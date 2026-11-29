@@ -2422,3 +2422,5 @@ html[data-vf26]:has(> body[style*="overflow: hidden"]){overflow:hidden !importan
 .vf26-bars .l{font-size:.75rem;color:var(--vf-mute)}
 .vf26-bars small{font-size:.6875rem;color:var(--vf-mute)}
 .vf26-ops-cardtoggle{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.vf26-why-lines,.vf26-why-todo{margin:0;padding-left:20px;display:grid;gap:8px;font-size:.9375rem;line-height:1.5}
+.vf26-why .vf26-ops-card>.vf26-ops-note{margin:-4px 0 8px}
