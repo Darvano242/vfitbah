@@ -2049,7 +2049,248 @@ function CalendarWeek(){
     st.loading?h('small',null,'...'):list.length?h('ul',null,list.map(function(x){return h('li',{key:x.id},h('b',null,opsTime(x.time)),h('span',null,x.clientName||'Client'),x.trainerName?h('small',null,x.trainerName):null);})):h('small',null,'No bookings'),
     logsByDay[k]?h('p',{className:'logged'},logsByDay[k]+' session'+(logsByDay[k]===1?'':'s')+' logged'):null);})));
 }
-window.VF26CalendarWeek=vfFenced(CalendarWeek,false);
+/* ================= SCHEDULER (Calendar tab) =================
+   A booking calendar like the scheduling apps: a time grid by week or day, filter by coach, tap an empty
+   slot to book, tap a booking to see it. From a booking: change its status, complete it and log the session
+   on the client's package, message the client (confirmation, reminder, follow-up or your own words),
+   rebook, move or cancel (one session or the rest of a weekly series).
+   Bookings are saved to the same appointments collection the Notifications job reads, so confirmations,
+   changes, cancellations and the 24 hour and 2 hour reminders go out on their own (text if the client
+   agreed to texts, email otherwise). */
+var SCH_START=5,SCH_END=22,SCH_PX=56;
+var SCH_STATUS=[['confirmed','Confirmed'],['pending','Waiting'],['completed','Completed'],['no_show','No-show'],['cancelled','Cancelled']];
+var SCH_SERVICES=['1 on 1 session','Semi Personal Training','Partner Training','Group session','Consultation'];
+function schMin(t){var m=/^(\d{1,2}):(\d{2})/.exec(String(t||''));return m?Number(m[1])*60+Number(m[2]):null;}
+function schHm(min){return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');}
+function schStart(a){var t=tdDate(a.date);if(t&&!isNaN(t))return t;var m=schMin(a.time);if(a.dateString&&m!=null){var d=new Date(a.dateString+'T00:00:00');d.setMinutes(m);return d;}return null;}
+function schWhen(d){return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
+function schClock(d){return d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
+function schName(x){return bkTitle(x&&(x.name||x.displayName||String(x.email||'').split('@')[0]));}
+function schService(a){return a.serviceName||a.packageName||a.service||'';}
+function schLanes(items){items.sort(function(a,b){return a.s-b.s||b.e-a.e;});var cluster=[],ends=[],cEnd=-1;
+ function close(){var n=ends.length;cluster.forEach(function(x){x.lanes=n;});cluster=[];ends=[];cEnd=-1;}
+ items.forEach(function(x){if(cluster.length&&x.s>=cEnd)close();var l=-1;for(var i=0;i<ends.length;i++)if(ends[i]<=x.s){l=i;break;}
+  if(l<0){l=ends.length;ends.push(x.e);}else ends[l]=x.e;x.lane=l;cluster.push(x);cEnd=Math.max(cEnd,x.e);});
+ close();return items;}
+function useStaff(u){var s=React.useState([]),st=s[0],set=s[1];
+ React.useEffect(function(){var d=tdDb();if(!d)return;d.collection('users').where('role','in',['trainer','admin']).get().then(function(r){set(r.docs.map(function(x){var v=x.data();return {id:x.id,name:schName(v),email:v.email||''};}));},function(){});},[]);
+ return st;}
+function schStaffList(base,list,u){var o={};base.forEach(function(x){o[x.id]=x;});
+ list.forEach(function(a){if(a.trainerId&&!o[a.trainerId])o[a.trainerId]={id:a.trainerId,name:bkTitle(a.trainerName),email:a.trainerEmail||''};});
+ var me=u.uid||u.id;if(me&&!o[me])o[me]={id:me,name:schName(u),email:u.email||''};
+ return Object.keys(o).map(function(k){return o[k];}).sort(function(a,b){return a.name.localeCompare(b.name);});}
+function schSheet(title,onClose,body){
+ return h('div',{className:'vf26-sch-scrim',onClick:function(e){if(e.target===e.currentTarget)onClose();},onKeyDown:function(e){if(e.key==='Escape')onClose();}},
+  h('div',{className:'vf26-sch-sheet',role:'dialog','aria-modal':'true','aria-label':title},
+   h('div',{className:'vf26-sch-sheet-head'},h('h3',null,title),h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm','aria-label':'Close',onClick:onClose,autoFocus:true},'Close')),body));}
+
+function Scheduler(p){
+ var u=p.user||{},clients=(p.clients||[]).filter(function(c){return c&&c.id;});
+ var narrow=typeof window!=='undefined'&&window.innerWidth<760;
+ var vs=React.useState(narrow?'day':'week'),view=vs[0],setView=vs[1];
+ var ds=React.useState(function(){var d=new Date();d.setHours(12,0,0,0);return d;}),anchor=ds[0],setAnchor=ds[1];
+ var ss=React.useState('all'),staffF=ss[0],setStaffF=ss[1];
+ var es=React.useState(null),edit=es[0],setEdit=es[1];
+ var vw=React.useState(null),viewing=vw[0],setViewing=vw[1];
+ var scroller=React.useRef(null);
+ var days=view==='day'?[new Date(anchor)]:[0,1,2,3,4,5,6].map(function(i){return new Date(anchor.getFullYear(),anchor.getMonth(),anchor.getDate()-anchor.getDay()+i,12);});
+ var a=useAppts(opsYmd(days[0]),opsYmd(days[days.length-1])),st=a[0],reload=a[1];
+ var staff=schStaffList(useStaff(u),st.list,u);
+ var list=st.list.filter(function(x){return x.status!=='cancelled'&&x.status!=='declined'&&(staffF==='all'||x.trainerId===staffF);});
+ var today=opsYmd(new Date()),nowD=new Date(),nowMin=nowD.getHours()*60+nowD.getMinutes();
+ React.useEffect(function(){var el=scroller.current;if(el)el.scrollTop=Math.max(0,(Math.min(Math.max(nowMin/60,7),18)-SCH_START-1)*SCH_PX);},[]);
+ function move(n){var d=new Date(anchor);d.setDate(d.getDate()+n*(view==='day'?1:7));setAnchor(d);}
+ function goToday(){var d=new Date();d.setHours(12,0,0,0);setAnchor(d);}
+ var label=view==='day'?days[0].toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}):days[0].toLocaleDateString('en-US',{month:'short',day:'numeric'})+' to '+days[6].toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+ var hours=[];for(var hh=SCH_START;hh<SCH_END;hh++)hours.push(hh);
+ function slotClick(d,e){if(e.target!==e.currentTarget)return;var r=e.currentTarget.getBoundingClientRect();var m=SCH_START*60+Math.floor((e.clientY-r.top)/SCH_PX*2)*30;
+  setEdit({date:opsYmd(d),time:schHm(Math.max(SCH_START*60,Math.min(m,(SCH_END-1)*60))),trainerId:staffF!=='all'?staffF:''});}
+ var counts={};list.forEach(function(x){counts[x.dateString]=(counts[x.dateString]||0)+1;});
+ var weekDays=[0,1,2,3,4,5,6].map(function(i){return new Date(anchor.getFullYear(),anchor.getMonth(),anchor.getDate()-anchor.getDay()+i,12);});
+ return h('section',{className:'vf26-sch','aria-label':'Booking calendar'},
+  h('div',{className:'vf26-sch-bar'},
+   h('h3',null,label),
+   h('div',{className:'vf26-sch-tools'},
+    h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:goToday},'Today'),
+    h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm','aria-label':view==='day'?'Previous day':'Previous week',onClick:function(){move(-1);}},LIco('chevron-left',16)),
+    h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm','aria-label':view==='day'?'Next day':'Next week',onClick:function(){move(1);}},LIco('chevron-right',16)),
+    h('div',{className:'vf26-sch-seg',role:'group','aria-label':'View'},['day','week'].map(function(k){return h('button',{key:k,type:'button','aria-pressed':view===k,className:view===k?'on':'',onClick:function(){setView(k);}},k==='day'?'Day':'Week');})),
+    h('label',{className:'vf26-sch-staff'},h('span',{className:'sr-only'},'Coach'),h('select',{value:staffF,onChange:function(e){setStaffF(e.target.value);}},h('option',{value:'all'},'All staff'),staff.map(function(s){return h('option',{key:s.id,value:s.id},s.name);}))),
+    h('button',{type:'button',className:'vf26-btn vf26-btn-primary sm',onClick:function(){setEdit({date:opsYmd(view==='day'?days[0]:(weekDays.some(function(d){return opsYmd(d)===today;})?new Date():days[0])),time:'17:00',trainerId:staffF!=='all'?staffF:''});}},LIco('plus',16),'Add appointment'))),
+  view==='day'?h('div',{className:'vf26-sch-daypick',role:'group','aria-label':'Day'},weekDays.map(function(d){var k=opsYmd(d);return h('button',{key:k,type:'button','aria-pressed':k===opsYmd(days[0]),className:(k===opsYmd(days[0])?'on':'')+(k===today?' today':''),onClick:function(){setAnchor(d);}},h('small',null,d.toLocaleDateString('en-US',{weekday:'short'})),h('b',null,d.getDate()));})):null,
+  st.error?h('p',{className:'vf26-ops-empty'},st.error,' ',h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:reload},'Try again')):null,
+  h('div',{className:'vf26-sch-frame'},
+   h('div',{className:'vf26-sch-heads',style:{gridTemplateColumns:'56px repeat('+days.length+',minmax(0,1fr))'}},h('span',null),days.map(function(d){var k=opsYmd(d);
+    return h('div',{key:k,className:'vf26-sch-dh'+(k===today?' today':'')},h('b',null,d.getDate()),h('small',null,d.toLocaleDateString('en-US',{weekday:'short'})+(counts[k]?' · '+counts[k]:'')));})),
+   h('div',{className:'vf26-sch-scroll',ref:scroller},
+    h('div',{className:'vf26-sch-grid',style:{gridTemplateColumns:'56px repeat('+days.length+',minmax(0,1fr))',height:(SCH_END-SCH_START)*SCH_PX+'px'}},
+     h('div',{className:'vf26-sch-hours'},hours.map(function(x){return h('span',{key:x,style:{top:(x-SCH_START)*SCH_PX+'px'}},(x%12||12)+(x<12?' AM':' PM'));})),
+     days.map(function(d){var k=opsYmd(d);
+      var items=schLanes(list.filter(function(x){return x.dateString===k;}).map(function(x){var s=schMin(x.time);if(s==null){var t=schStart(x);s=t?t.getHours()*60+t.getMinutes():SCH_START*60;}return {a:x,s:s,e:s+(Number(x.durationMin)||60)};}));
+      return h('div',{key:k,className:'vf26-sch-col'+(k===today?' today':''),onClick:function(e){slotClick(d,e);},title:'Tap an empty time to book'},
+       k===today&&nowMin>=SCH_START*60&&nowMin<SCH_END*60?h('i',{className:'vf26-sch-now',style:{top:(nowMin-SCH_START*60)/60*SCH_PX+'px'},'aria-hidden':'true'}):null,
+       items.map(function(it){var x=it.a,top=Math.max(0,(it.s-SCH_START*60)/60*SCH_PX),ht=Math.max(24,(it.e-it.s)/60*SCH_PX-2);
+        return h('button',{key:x.id,type:'button',className:'vf26-sch-appt st-'+(x.status||'pending'),style:{top:top+'px',height:ht+'px',left:'calc('+(it.lane/it.lanes*100)+'% + 2px)',width:'calc('+(100/it.lanes)+'% - 4px)'},
+         onClick:function(){setViewing(x);},'aria-label':(x.clientName||'Client')+', '+opsTime(x.time)+', '+(x.status||'pending')},
+         h('b',null,x.clientName||'Client'),h('span',null,schService(x)||(x.trainerName||'')),h('small',null,opsTime(x.time)+(x.trainerName&&schService(x)?' · '+x.trainerName:'')));}));}))),
+   st.loading?h('p',{className:'vf26-sch-loading'},'Loading bookings...'):null),
+  h('p',{className:'vf26-ops-note'},'Tap an empty time to book, or a booking to open it. Confirmations, changes and reminders (24 hours and 2 hours before) go out on their own: by text to clients who agreed to texts, by email to everyone else.'),
+  edit?h(ApptForm,{init:edit,user:u,clients:clients,staff:staff,onClose:function(){setEdit(null);},onSaved:function(){setEdit(null);reload();if(p.onBooked)p.onBooked();}}):null,
+  viewing?h(ApptView,{appt:viewing,user:u,onClose:function(){setViewing(null);reload();},onChanged:function(){setViewing(null);reload();},onRebook:function(x,s){setViewing(null);var d=new Date(s);d.setDate(d.getDate()+7);setEdit({clientId:x.clientId,trainerId:x.trainerId,date:opsYmd(d),time:x.time||schHm(s.getHours()*60+s.getMinutes()),minutes:x.durationMin||60,service:schService(x)});},
+   onEdit:function(x){setViewing(null);setEdit({mode:'edit',appt:x,clientId:x.clientId,trainerId:x.trainerId,date:x.dateString,time:x.time,minutes:x.durationMin||60,service:schService(x),note:x.note||''});}}):null);
+}
+window.VF26CalendarWeek=vfFenced(Scheduler,false);
+
+/* New booking, rebook or move. */
+function ApptForm(p){
+ var u=p.user||{},init=p.init||{},isEdit=init.mode==='edit',clients=p.clients||[];
+ var me=u.uid||u.id,staff=p.staff||[];
+ var startDate=new Date((init.date||opsYmd(new Date()))+'T12:00:00');
+ var fs=React.useState({clientId:init.clientId||'',trainerId:init.trainerId||(staff.some(function(s){return s.id===me;})?me:(staff[0]&&staff[0].id)||''),date:init.date||opsYmd(new Date()),time:init.time||'17:00',minutes:init.minutes||60,
+  service:init.service||'',repeat:false,days:[String(startDate.getDay())],weeks:8,note:init.note||'',textOk:false,phone:''}),f=fs[0],setF=fs[1];
+ var qs=React.useState(''),q=qs[0],setQ=qs[1];
+ var cs=React.useState(null),check=cs[0],setCheck=cs[1];
+ var bs=React.useState(false),busy=bs[0],setBusy=bs[1];
+ var ms=React.useState(''),msg=ms[0],setMsg=ms[1];
+ var client=clients.find(function(c){return c.id===f.clientId;})||(init.appt?{id:init.appt.clientId,name:init.appt.clientName,email:init.appt.clientEmail}:null);
+ var pk=React.useState([]),pkgs=pk[0],setPkgs=pk[1];
+ React.useEffect(function(){if(!f.clientId)return;var d=tdDb();if(!d)return;
+  d.collection('packages').where('clientId','==',f.clientId).get().then(function(r){var l=r.docs.map(function(x){return Object.assign({id:x.id},x.data());}).filter(function(x){return x.status==='active';});setPkgs(l);
+   if(!f.service&&l[0])setF(function(o){return Object.assign({},o,{service:o.service||l[0].packageName||l[0].packageType||''});});},function(){setPkgs([]);});
+  var c=clients.find(function(x){return x.id===f.clientId;});if(c&&!f.phone)setF(function(o){return Object.assign({},o,{phone:o.phone||c.phone||c.phoneNumber||''});});},[f.clientId]);
+ function set(k,v){setF(function(o){var n=Object.assign({},o);n[k]=v;if(k==='date'&&!o.repeat)n.days=[String(new Date(v+'T12:00:00').getDay())];return n;});setCheck(null);setMsg('');}
+ var coach=staff.find(function(s){return s.id===f.trainerId;})||{id:f.trainerId,name:'Coach',email:''};
+ function slots(){var start=new Date(f.date+'T'+f.time+':00');if(isNaN(start))return [];
+  if(isEdit||!f.repeat||!f.days.length)return [start];
+  var weeks=Math.max(1,Math.min(26,Number(f.weeks)||1)),end=new Date(start),out=[];end.setDate(end.getDate()+weeks*7);
+  for(var d=new Date(start);d<end;d.setDate(d.getDate()+1)){if(f.days.indexOf(String(d.getDay()))>=0){var x=new Date(d);x.setHours(start.getHours(),start.getMinutes(),0,0);out.push(x);}}
+  return out.slice(0,60);}
+ function review(){
+  if(!client){setMsg('Pick a client.');return;}if(!f.trainerId){setMsg('Pick a coach.');return;}
+  var l=slots();if(!l.length){setMsg('Pick a date, a time'+(f.repeat?' and at least one weekday':'')+'.');return;}
+  if(f.textOk&&String(f.phone).replace(/\D/g,'').length<7){setMsg('Add the client’s mobile number for texts.');return;}
+  setBusy(true);var d=tdDb();
+  d.collection('appointments').where('trainerId','==',f.trainerId).get().then(function(r){
+   var len=(Number(f.minutes)||60)*60e3;
+   var theirs=r.docs.filter(function(x){return !(isEdit&&x.id===init.appt.id);}).map(function(x){return x.data();}).filter(function(a){return ['cancelled','declined'].indexOf(String(a.status))<0;});
+   var clashes=l.filter(function(s){return theirs.some(function(a){var t=schStart(a);if(!t)return false;var al=(Number(a.durationMin)||60)*60e3;return t<new Date(+s+len)&&new Date(+t+al)>s;});});
+   var left=pkgs.reduce(function(n,x){return n+(Number(x.sessionsRemaining)||0);},0);
+   setCheck({list:l,clashes:clashes,left:left});})
+  .catch(function(e){setMsg('Could not check the calendar: '+e.message);}).then(function(){setBusy(false);});}
+ function savePrefs(){if(!f.textOk)return Promise.resolve();
+  var ph=String(f.phone).replace(/[^\d+]/g,'');if(/^\d{7}$/.test(ph))ph='+1242'+ph;else if(/^\d{10}$/.test(ph))ph='+1'+ph;else if(/^1\d{10}$/.test(ph))ph='+'+ph;
+  return ncApi('adminSavePref',{uid:client.id,name:client.name||'',email:client.email||'',prefs:{channel:'sms',consentSms:true,consentEmail:true,phone:ph}}).catch(function(e){setMsg('Booked, but text reminders could not be turned on: '+e.message);});}
+ function save(){var d=tdDb();setBusy(true);
+  var common={trainerId:coach.id,trainerName:coach.name,trainerEmail:coach.email||'',durationMin:Number(f.minutes)||60,serviceName:String(f.service||'').trim().slice(0,80),note:String(f.note||'').trim().slice(0,300)};
+  var job;
+  if(isEdit){var s=check.list[0];job=d.collection('appointments').doc(init.appt.id).update(Object.assign({},common,{date:firebase.firestore.Timestamp.fromDate(s),dateString:bkYmd(s),time:schHm(s.getHours()*60+s.getMinutes()),lastUpdated:tdTs(),updatedBy:me||null}));}
+  else{var series=check.list.length>1?('s'+Date.now().toString(36)):null,batch=d.batch();
+   check.list.forEach(function(s,i){batch.set(d.collection('appointments').doc(),Object.assign({},common,{clientId:client.id,clientName:client.name||client.displayName||client.email||'Client',clientEmail:client.email||'',
+    date:firebase.firestore.Timestamp.fromDate(s),dateString:bkYmd(s),time:schHm(s.getHours()*60+s.getMinutes()),status:'confirmed',checkInCode:bkCode(),checkedIn:false,source:'staff_calendar',
+    seriesId:series,seriesIndex:series?i+1:null,seriesCount:series?check.list.length:null,createdBy:me||null,createdByName:schName(u),createdAt:tdTs()}));});
+   job=batch.commit();}
+  job.then(savePrefs).then(function(){p.onSaved();}).catch(function(e){setMsg('Could not save: '+e.message);setBusy(false);});}
+ var needle=q.trim().toLowerCase();
+ var shown=clients.filter(function(c){return !needle||(String(c.name||'')+' '+String(c.email||'')).toLowerCase().indexOf(needle)>=0;}).sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));}).slice(0,40);
+ var services=SCH_SERVICES.slice();pkgs.forEach(function(x){var n=x.packageName||x.packageType;if(n&&services.indexOf(n)<0)services.unshift(n);});
+ return schSheet(isEdit?'Move booking':'New appointment',p.onClose,h('div',{className:'vf26-sch-form'},
+  isEdit?h('p',null,h('b',null,client&&client.name||'Client')):h('div',null,
+   client?h('div',{className:'vf26-sch-picked'},h('b',null,client.name||client.email||'Client'),h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:function(){set('clientId','');}},'Change')):
+   h('div',null,h('label',{className:'vf26-adm-field'},h('span',null,'Client'),h('input',{type:'search',placeholder:'Search clients',value:q,autoFocus:true,onChange:function(e){setQ(e.target.value);}})),
+    h('div',{className:'vf26-bk-clients',role:'listbox','aria-label':'Clients'},shown.length?shown.map(function(c){return h('button',{key:c.id,type:'button',role:'option','aria-selected':false,className:'vf26-chip',onClick:function(){set('clientId',c.id);setQ('');}},c.name||c.email||'Client');}):h('p',{className:'vf26-nc-dim'},'No clients match.')))),
+  h('div',{className:'grid'},
+   h('label',{className:'vf26-adm-field'},h('span',null,'Coach'),h('select',{value:f.trainerId,onChange:function(e){set('trainerId',e.target.value);}},h('option',{value:''},'Pick a coach'),staff.map(function(s){return h('option',{key:s.id,value:s.id},s.name);}))),
+   h('label',{className:'vf26-adm-field'},h('span',null,'Service'),h('input',{list:'vf26-sch-services',value:f.service,maxLength:80,placeholder:'1 on 1 session',onChange:function(e){set('service',e.target.value);}}),h('datalist',{id:'vf26-sch-services'},services.map(function(s){return h('option',{key:s,value:s});})))),
+  h('div',{className:'grid'},
+   h('label',{className:'vf26-adm-field'},h('span',null,f.repeat?'First day':'Day'),h('input',{type:'date',value:f.date,onChange:function(e){set('date',e.target.value);}})),
+   h('label',{className:'vf26-adm-field'},h('span',null,'Time'),h('input',{type:'time',step:900,value:f.time,onChange:function(e){set('time',e.target.value);}})),
+   h('label',{className:'vf26-adm-field'},h('span',null,'Length'),h('select',{value:f.minutes,onChange:function(e){set('minutes',Number(e.target.value));}},[30,45,60,75,90,120].map(function(m){return h('option',{key:m,value:m},m+' minutes');})))),
+  isEdit?null:h('label',{className:'vf26-chipbox'+(f.repeat?' on':'')},h('input',{type:'checkbox',checked:f.repeat,onChange:function(e){set('repeat',e.target.checked);}}),'Repeat every week'),
+  !isEdit&&f.repeat?h('div',{className:'vf26-bk-repeat'},
+   h('div',{className:'vf26-adm-days',role:'group','aria-label':'Weekdays'},BK_DAYS.map(function(dd){var on=f.days.indexOf(dd[0])>=0;return h('label',{key:dd[0],className:'vf26-chipbox'+(on?' on':'')},h('input',{type:'checkbox',checked:on,onChange:function(){set('days',on?f.days.filter(function(x){return x!==dd[0];}):f.days.concat([dd[0]]));}}),dd[1]);})),
+   h('label',{className:'vf26-adm-field'},h('span',null,'For how many weeks'),h('input',{type:'number',min:1,max:26,value:f.weeks,onChange:function(e){set('weeks',e.target.value);}}))):null,
+  h('label',{className:'vf26-adm-field'},h('span',null,'Note (only staff see this)'),h('input',{value:f.note,maxLength:300,onChange:function(e){set('note',e.target.value);}})),
+  isEdit?null:h('div',{className:'vf26-sch-text'},
+   h('label',{className:'vf26-chipbox'+(f.textOk?' on':'')},h('input',{type:'checkbox',checked:f.textOk,onChange:function(e){set('textOk',e.target.checked);}}),'Client agreed to text reminders'),
+   f.textOk?h('label',{className:'vf26-adm-field'},h('span',null,'Mobile number'),h('input',{type:'tel',inputMode:'tel',placeholder:'242 555 1234',value:f.phone,onChange:function(e){set('phone',e.target.value);}})):h('small',{className:'vf26-nc-dim'},'Leave this off and they get confirmations and reminders by email.')),
+  msg?h('p',{className:'vf26-bk-msg bad',role:'status'},msg):null,
+  !check?h('button',{type:'button',className:'vf26-btn vf26-btn-primary',disabled:busy,'aria-busy':busy?'true':undefined,onClick:review},busy?'Checking...':'Review'):
+  h('div',{className:'vf26-bk-review'},
+   h('p',null,h('b',null,client&&client.name||'Client'),' with ',h('b',null,coach.name),', '+(f.service?f.service+', ':'')+check.list.length+' session'+(check.list.length===1?'':'s')+' of '+f.minutes+' minutes:'),
+   h('ul',null,check.list.slice(0,10).map(function(s,i){var clash=check.clashes.indexOf(s)>=0;return h('li',{key:i,className:clash?'bad':''},schWhen(s)+(clash?'  ('+coach.name+' already has a session then)':''));}),check.list.length>10?h('li',null,'and '+(check.list.length-10)+' more'):null),
+   isEdit?h('p',{className:'vf26-nc-dim'},'The client is told about the new time automatically.'):!pkgs.length?h('p',{className:'warn'},'This client has no active package.'):check.left<check.list.length?h('p',{className:'warn'},'Their package has '+check.left+' session'+(check.left===1?'':'s')+' left, fewer than you are booking.'):h('p',{className:'vf26-nc-dim'},check.left+' sessions left on their package.'),
+   h('div',{className:'acts'},h('button',{type:'button',className:'vf26-btn vf26-btn-primary',disabled:busy,'aria-busy':busy?'true':undefined,onClick:save},busy?'Saving...':check.clashes.length?'Save anyway':isEdit?'Move booking':'Book'),
+    h('button',{type:'button',className:'vf26-btn vf26-btn-outline',disabled:busy,onClick:function(){setCheck(null);}},'Change')))));
+}
+
+/* One booking: status, complete and log, message, rebook, move, cancel. */
+var SCH_MSGS=[['confirm','Booking confirmation'],['remind','Reminder'],['follow','Follow-up'],['own','Type a message']];
+function schMsgText(kind,x,s){var when=schWhen(s),coach=x.trainerName||'your coach';
+ if(kind==='confirm')return 'your session on '+when+' with '+coach+' is confirmed. See you there.';
+ if(kind==='remind')return 'reminder: you train '+when+' with '+coach+'.';
+ if(kind==='follow')return 'thank you for training today. Book your next session at vfitbah.com/dashboard.';
+ return '';}
+function ApptView(p){
+ var x=p.appt,u=p.user||{},s=schStart(x)||new Date();
+ var bs=React.useState(false),busy=bs[0],setBusy=bs[1];
+ var ms=React.useState({text:'',bad:false}),msg=ms[0],setMsg=ms[1];
+ var mk=React.useState(null),mkind=mk[0],setMkind=mk[1];
+ var mt=React.useState(''),mtext=mt[0],setMtext=mt[1];
+ var cx=React.useState(false),cancelAsk=cx[0],setCancelAsk=cx[1];
+ var d=tdDb();
+ function say(t,bad){setMsg({text:t,bad:!!bad});}
+ function setStatus(v){if(v==='cancelled'){setCancelAsk(true);return;}setBusy(true);
+  d.collection('appointments').doc(x.id).update({status:v,lastUpdated:tdTs()}).then(function(){x.status=v;say('Marked '+(SCH_STATUS.find(function(r){return r[0]===v;})||[v,v])[1].toLowerCase()+'.');},function(e){say('Could not update: '+e.message,true);}).then(function(){setBusy(false);});}
+ function complete(){if(x.sessionLogged){say('This session is already logged.');return;}setBusy(true);
+  d.collection('packages').where('clientId','==',x.clientId).get().then(function(r){
+   var l=r.docs.map(function(y){return Object.assign({id:y.id},y.data());}).filter(function(y){return y.status==='active'&&(Number(y.sessionsRemaining)||0)>0;});
+   var svc=schService(x).toLowerCase();l.sort(function(a,b){return (String(b.packageName||'').toLowerCase()===svc)-(String(a.packageName||'').toLowerCase()===svc)||(tdDate(a.expiryDate)||0)-(tdDate(b.expiryDate)||0);});
+   var pkg=l[0];if(!pkg)return d.collection('appointments').doc(x.id).update({status:'completed',lastUpdated:tdTs()}).then(function(){x.status='completed';say('Marked completed. No package with sessions left, so nothing was logged.',true);});
+   var rem=Number(pkg.sessionsRemaining)||0,done=Number(pkg.sessionsCompleted)||0,nr=rem-1,logRef=d.collection('sessionLogs').doc();
+   var upd={sessionsRemaining:nr,sessionsCompleted:done+1,lastSessionAt:tdTs(),lastUpdated:tdTs()};if(nr===0){upd.status='completed';upd.completedAt=tdTs();}
+   return d.collection('packages').doc(pkg.id).update(upd)
+    .then(function(){return logRef.set({packageId:pkg.id,clientId:x.clientId||null,clientName:x.clientName||'Client',clientEmail:x.clientEmail||'',packageName:pkg.packageName||'Training package',appointmentId:x.id,
+     loggedBy:u.uid||u.id||null,loggedByName:schName(u),loggedByRole:u.role||'staff',source:'calendar',previousRemaining:rem,newRemaining:nr,previousCompleted:done,newCompleted:done+1,createdAt:tdTs()});})
+    .then(function(){return d.collection('appointments').doc(x.id).update({status:'completed',sessionLogged:true,sessionLogId:logRef.id,packageId:pkg.id,lastUpdated:tdTs()});})
+    .then(function(){x.status='completed';x.sessionLogged=true;if(rem>3&&nr===3&&typeof sendPackageRenewalReminder==='function'){try{sendPackageRenewalReminder(Object.assign({},pkg,{sessionsRemaining:nr}),nr,pkg.id);}catch(_e){}}
+     say('Completed and logged on '+(pkg.packageName||'their package')+'. '+nr+' session'+(nr===1?'':'s')+' left.'+(nr===0?' Package finished.':''));});})
+  .catch(function(e){say('Could not log the session: '+e.message,true);}).then(function(){setBusy(false);});}
+ function cancel(all){setBusy(true);var job;
+  if(all&&x.seriesId)job=d.collection('appointments').where('seriesId','==',x.seriesId).get().then(function(r){var b=d.batch(),n=0;r.docs.forEach(function(y){var v=y.data(),t=schStart(v);if(t&&t>=s&&['cancelled','completed'].indexOf(String(v.status))<0){b.update(y.ref,{status:'cancelled',cancelledAt:tdTs()});n++;}});return b.commit().then(function(){return n;});});
+  else job=d.collection('appointments').doc(x.id).update({status:'cancelled',cancelledAt:tdTs()}).then(function(){return 1;});
+  job.then(function(n){p.onChanged();},function(e){say('Could not cancel: '+e.message,true);setBusy(false);});}
+ function pickMsg(k){setMkind(k);setMtext(schMsgText(k,x,s));}
+ function send(){var t=mtext.trim();if(!t){say('Write the message first.',true);return;}setBusy(true);
+  ncApi('adminSend',{kind:'custom',uids:[x.clientId],note:t}).then(function(j){var r=(j.results||[])[0]||{};
+   var how=r.channel==='sms'?'by text':r.channel==='email'?'by email':r.channel==='whatsapp'?'on WhatsApp':'';
+   if(r.status==='sent')say('Sent '+how+'.');else if(r.status==='held')say('Saved but not sent: automatic sending is off. Turn it on in Notifications.',true);else say('Not sent'+(r.reason?': '+r.reason:'')+'.',true);
+   if(r.status==='sent')setMkind(null);},function(e){say('Not sent: '+e.message,true);}).then(function(){setBusy(false);});}
+ var first=opsFirst(x.clientName);
+ return schSheet(x.clientName||'Booking',p.onClose,h('div',{className:'vf26-sch-view'},
+  h('div',{className:'vf26-sch-status st-'+(x.status||'pending')},h('label',null,h('span',{className:'sr-only'},'Status'),h('select',{value:x.status||'pending',disabled:busy,onChange:function(e){setStatus(e.target.value);}},SCH_STATUS.map(function(r){return h('option',{key:r[0],value:r[0]},r[1]);})))),
+  h('ul',{className:'vf26-sch-facts'},
+   h('li',null,LIco('calendar',16),h('span',null,schWhen(s)+' to '+schClock(new Date(+s+(Number(x.durationMin)||60)*60e3)))),
+   h('li',null,LIco('dumbbell',16),h('span',null,(schService(x)||'Session')+(x.trainerName?' with '+x.trainerName:''))),
+   x.seriesId?h('li',null,LIco('repeat',16),h('span',null,'Weekly series'+(x.seriesIndex?', session '+x.seriesIndex+(x.seriesCount?' of '+x.seriesCount:''):''))):null,
+   x.note?h('li',null,LIco('sticky-note',16),h('span',null,x.note)):null,
+   x.sessionLogged?h('li',{className:'ok'},LIco('check',16),h('span',null,'Session logged on the package')):null),
+  msg.text?h('p',{className:'vf26-bk-msg'+(msg.bad?' bad':''),role:'status'},msg.text):null,
+  cancelAsk?h('div',{className:'vf26-bk-review'},h('p',null,'Cancel this booking? '+first+' is told automatically.'),
+   h('div',{className:'acts'},h('button',{type:'button',className:'vf26-btn vf26-btn-primary',disabled:busy,onClick:function(){cancel(false);}},'Cancel this one'),
+    x.seriesId?h('button',{type:'button',className:'vf26-btn vf26-btn-outline',disabled:busy,onClick:function(){cancel(true);}},'This and all later ones'):null,
+    h('button',{type:'button',className:'vf26-btn vf26-btn-outline',disabled:busy,onClick:function(){setCancelAsk(false);}},'Keep it'))):
+  mkind?h('div',{className:'vf26-sch-msg'},
+   h('div',{className:'vf26-sch-msgkinds',role:'radiogroup','aria-label':'Message'},SCH_MSGS.map(function(m){return h('button',{key:m[0],type:'button',role:'radio','aria-checked':mkind===m[0],className:'vf26-chip'+(mkind===m[0]?' on':''),onClick:function(){pickMsg(m[0]);}},m[1]);})),
+   h('label',{className:'vf26-adm-field'},h('span',null,'Hi '+first+', ...'),h('textarea',{rows:3,maxLength:500,value:mtext,onChange:function(e){setMtext(e.target.value);}})),
+   h('small',{className:'vf26-nc-dim'},'Goes by text if '+first+' agreed to texts, otherwise by email.'),
+   h('div',{className:'acts'},h('button',{type:'button',className:'vf26-btn vf26-btn-primary',disabled:busy,'aria-busy':busy?'true':undefined,onClick:send},busy?'Sending...':'Send'),h('button',{type:'button',className:'vf26-btn vf26-btn-outline',onClick:function(){setMkind(null);}},'Back'))):
+  h('div',{className:'vf26-sch-actions'},
+   h('button',{type:'button',className:'vf26-btn vf26-btn-primary',disabled:busy||x.sessionLogged,onClick:complete},LIco('check-circle',16),x.sessionLogged?'Logged':'Complete and log session'),
+   h('button',{type:'button',className:'vf26-btn vf26-btn-outline',disabled:busy,onClick:function(){pickMsg('remind');}},LIco('message-square',16),'Message'),
+   h('button',{type:'button',className:'vf26-btn vf26-btn-outline',disabled:busy,onClick:function(){p.onRebook(x,s);}},LIco('calendar-plus',16),'Rebook'),
+   h('button',{type:'button',className:'vf26-btn vf26-btn-outline',disabled:busy,onClick:function(){p.onEdit(x);}},LIco('clock',16),'Move'),
+   h('button',{type:'button',className:'vf26-btn vf26-btn-outline danger',disabled:busy,onClick:function(){setCancelAsk(true);}},LIco('x-circle',16),'Cancel booking'))));
+}
 
 /* ---- Packages: what needs action ---- */
 function PackagesPanel(){
