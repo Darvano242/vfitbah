@@ -178,7 +178,7 @@ if(!html.includes('<title>'+NEW_TITLE+'</title>'))throw new Error('Title not upd
 <p>Licensed business in The Bahamas. Business Licence No. 20121990.</p>
 </main></noscript>`;
   // Hero image starts loading with the page (largest image on the homepage).
-  html=html.replace('</head>','<link rel="preload" as="image" href="/vf26/team-four-2026.webp" imagesrcset="/vf26/team-four-2026-sm.webp 900w, /vf26/team-four-2026.webp 1600w" imagesizes="(min-width: 1024px) 50vw, 100vw">\n</head>');
+  html=html.replace('</head>','<link rel="preload" as="image" href="/vf26/pbb26-1-group.webp" imagesrcset="/vf26/pbb26-1-group-sm.webp 720w, /vf26/pbb26-1-group.webp 1600w" imagesizes="(min-width: 1024px) 50vw, 100vw">\n</head>');
   const bodyOpen=html.search(/<body[^>]*>/);
   if(bodyOpen<0)throw new Error('body tag not found');
   const bodyTagEnd=html.indexOf('>',bodyOpen)+1;
