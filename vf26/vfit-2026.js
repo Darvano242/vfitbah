@@ -2261,7 +2261,7 @@ function ApptView(p){
   job.then(function(n){p.onChanged();},function(e){say('Could not cancel: '+e.message,true);setBusy(false);});}
  function pickMsg(k){setMkind(k);setMtext(schMsgText(k,x,s));}
  function send(){var t=mtext.trim();if(!t){say('Write the message first.',true);return;}setBusy(true);
-  ncApi('adminSend',{kind:'custom',uids:[x.clientId],note:t}).then(function(j){var r=(j.results||[])[0]||{};
+  ncApi('adminSend',{kind:'custom',uids:[x.clientId],note:t,contact:{name:x.clientName||'',email:x.clientEmail||''}}).then(function(j){var r=(j.results||[])[0]||{};
    var how=r.channel==='sms'?'by text':r.channel==='email'?'by email':r.channel==='whatsapp'?'on WhatsApp':'';
    if(r.status==='sent')say('Sent '+how+'.');else if(r.status==='held')say('Saved but not sent: automatic sending is off. Turn it on in Notifications.',true);else say('Not sent'+(r.reason?': '+r.reason:'')+'.',true);
    if(r.status==='sent')setMkind(null);},function(e){say('Not sent: '+e.message,true);}).then(function(){setBusy(false);});}
