@@ -1810,7 +1810,8 @@ function TodayCheckin(p){
   .then(function(){say({text:'Undone. '+(x.pkg.clientName||'Client')+' is back to '+x.rem+' sessions.'+(x.emailed?' The renewal email had already gone out.':'')});return load();})
   .catch(function(e){say({text:'Undo failed: '+((e&&e.message)||e),bad:true});});}
  var label=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
- return h('section',{className:'vf26-today-ci','aria-labelledby':'vf26-tci-h'},
+ return h(React.Fragment,null,data.loading||data.error?null:h(VFSafe,null,h(OpsPulse,{user:u,clients:clients,pkgs:data.pkgs,logs:data.logs})),
+  h('section',{className:'vf26-today-ci','aria-labelledby':'vf26-tci-h'},
   h('div',{className:'head'},
    h('div',null,h('h2',{id:'vf26-tci-h'},'Who did you train today?'),
     h('p',null,label+'. Tap a client to log one session. At 3 sessions left the renewal email goes out automatically.')),
@@ -1832,7 +1833,86 @@ function TodayCheckin(p){
     h('span',{className:'left'+(low?' low':'')},h('b',null,r.left),h('small',null,'left')),
     h('span',{className:'act'},b?'Saving...':on?(r.today>1?r.today+'x today':'Logged'):'Log')));})),
   toast?h('div',{className:'vf26-tci-toast'+(toast.bad?' bad':''),role:'status','aria-live':'polite'},h('span',null,toast.text),
-   toast.undo?h('button',{type:'button',onClick:function(){undo(toast.undo);}},'Undo'):null):null);
+   toast.undo?h('button',{type:'button',onClick:function(){undo(toast.undo);}},'Undo'):null):null));
+}
+/* ================= OPERATIONS PULSE (Nov 29 2026) =================
+   The top of Today for staff: what needs doing, by whom. Built from the packages and session logs the
+   check-in list already loads, plus three small reads (today's bookings, unanswered applications and, for
+   admins, packages sold this month and open payment reminders). Coaches see their own clients; admins
+   see everyone and the coach scorecard. */
+function opsYmd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function opsWeekStart(d){var x=new Date(d);var k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);x.setHours(0,0,0,0);return x;}
+function opsPhone(v){var d=String(v||'').replace(/\D/g,'');if(d.length===7)return '1242'+d;if(d.length===10)return '1'+d;return d.length>=11?d:'';}
+function opsFirst(n){var f=String(n||'').trim().split(/\s+/)[0]||'there';return f===f.toUpperCase()&&f.length>1?f.charAt(0)+f.slice(1).toLowerCase():f;}
+function opsPrice(x){var n=Number(x.packagePrice!=null?x.packagePrice:x.price!=null?x.price:x.invoiceAmount);return isFinite(n)?n:0;}
+function opsTime(t){if(!t)return '';var q=String(t).split(':');var hh=+q[0];if(!isFinite(hh))return t;return ((hh%12)||12)+':'+(q[1]||'00')+(hh<12?' am':' pm');}
+function OpsReach(p){var c=p.contact||{},ph=opsPhone(c.phone),msg=encodeURIComponent(p.text||'');
+ return h('span',{className:'vf26-ops-reach'},
+  ph?h('a',{className:'vf26-btn vf26-btn-outline sm',href:'https://wa.me/'+ph+'?text='+msg,target:'_blank',rel:'noopener noreferrer'},'WhatsApp'):null,
+  c.email?h('a',{className:'vf26-btn vf26-btn-ghost sm',href:'mailto:'+c.email+'?subject='+encodeURIComponent(p.subject||'Your training')+'&body='+msg},'Email'):null,
+  !ph&&!c.email?h('small',null,'No phone or email on file'):null);}
+function OpsPulse(p){
+ var u=p.user||{},isAdmin=u.role==='admin',pkgs=p.pkgs||[],logs=(p.logs||[]).filter(function(l){return !l.undone;}),clients=p.clients||[];
+ var ex=React.useState({appts:null,apps:null,sold:null,owed:null}),extra=ex[0],setExtra=ex[1];
+ var now=new Date(),today=opsYmd(now),wk=opsWeekStart(now),lastWk=new Date(wk.getTime()-7*86400000),month=new Date(now.getFullYear(),now.getMonth(),1);
+ React.useEffect(function(){var d=tdDb();if(!d)return;var alive=true;function set(k,v){if(alive)setExtra(function(o){var n=Object.assign({},o);n[k]=v;return n;});}
+  d.collection('appointments').where('dateString','==',today).get().then(function(r){set('appts',r.docs.map(function(x){return Object.assign({id:x.id},x.data());}));},function(){set('appts',[]);});
+  d.collection('coachingApplications').where('status','in',['new','pending']).get().then(function(r){set('apps',r.docs.map(function(x){return Object.assign({id:x.id},x.data());}));},function(){set('apps',[]);});
+  if(isAdmin){
+   d.collection('packages').where('createdAt','>=',month).get().then(function(r){set('sold',r.docs.map(function(x){return x.data();}));},function(){set('sold',[]);});
+   ncApi('adminPayList').then(function(j){set('owed',(j.reminders||[]).filter(function(x){return x.status==='active';}));},function(){set('owed',null);});
+  }
+  return function(){alive=false;};},[]);
+ var byClient={};clients.forEach(function(c){byClient[c.id]=c;});
+ function who(x){var c=byClient[x.clientId]||{};return {name:x.clientName||c.name||'Client',email:x.clientEmail||c.email||'',phone:c.phone||c.phoneNumber||''};}
+ var mine=isAdmin?pkgs:pkgs.filter(function(x){return tdMine(x,u);});if(!isAdmin&&!mine.length)mine=pkgs;
+ var myIds={};mine.forEach(function(x){myIds[x.id]=1;});
+ var myLogs=logs.filter(function(l){return myIds[l.packageId];});
+ var inWeek=function(l,a,b){var t=tdDate(l.createdAt);return t&&t>=a&&t<b;};
+ var weekCount=myLogs.filter(function(l){return inWeek(l,wk,new Date(wk.getTime()+7*86400000));}).length;
+ var lastCount=myLogs.filter(function(l){return inWeek(l,lastWk,wk);}).length;
+ var soon=new Date(now.getTime()+7*86400000);
+ var renew=mine.map(function(x){var left=x.sessionsRemaining||0,exp=tdDate(x.expiryDate);
+   var why=left<=2?(left+' session'+(left===1?'':'s')+' left'):(exp&&exp<=soon&&exp>=now&&left>0)?('expires '+exp.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' with '+left+' left'):'';
+   return why?{pkg:x,c:who(x),why:why,left:left}:null;}).filter(Boolean).sort(function(a,b){return a.left-b.left;});
+ var risk=mine.map(function(x){var last=tdDate(x.lastSessionAt)||tdDate(x.createdAt);if(!last||(x.sessionsRemaining||0)<=0)return null;
+   var days=Math.floor((now-last)/86400000);return days>=14?{pkg:x,c:who(x),days:days}:null;}).filter(Boolean).sort(function(a,b){return b.days-a.days;});
+ var appts=(extra.appts||[]).filter(function(a){return a.status!=='cancelled';});
+ if(!isAdmin){var nm=String(u.name||u.displayName||'').trim().toLowerCase(),id=u.uid||u.id;var own=appts.filter(function(a){return a.trainerId===id||String(a.trainerName||'').trim().toLowerCase()===nm;});if(own.length)appts=own;}
+ var groups={};appts.forEach(function(a){var k=a.trainerName||'Unassigned';(groups[k]=groups[k]||[]).push(a);});
+ Object.keys(groups).forEach(function(k){groups[k].sort(function(a,b){return String(a.time||'').localeCompare(String(b.time||''));});});
+ var score={};
+ if(isAdmin){logs.forEach(function(l){var k=l.loggedByName||'Staff';var s=score[k]=score[k]||{week:0,last:0,renewals:0};if(inWeek(l,wk,new Date(wk.getTime()+7*86400000)))s.week++;else if(inWeek(l,lastWk,wk))s.last++;});
+  (extra.sold||[]).forEach(function(x){var t=tdDate(x.createdAt);if(t&&t>=wk){var k=x.assignedBy||x.assignedTrainerName||'Online';var s=score[k]=score[k]||{week:0,last:0,renewals:0};s.renewals++;}});}
+ var sold=extra.sold||[],monthRev=sold.reduce(function(a,x){return a+opsPrice(x);},0),owed=extra.owed||[],owedSum=owed.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
+ var apps=extra.apps||[];
+ var pct=lastCount?Math.round((weekCount-lastCount)/lastCount*100):null;
+ function card(title,count,body,tone){return h('section',{className:'vf26-ops-card'+(tone?' '+tone:'')},h('header',null,h('h3',null,title),count!=null?h('span',{className:'n'},count):null),body);}
+ function empty(t){return h('p',{className:'vf26-ops-empty'},t);}
+ return h('div',{className:'vf26-ops','aria-label':'Operations today'},
+  h('div',{className:'vf26-ops-strip'},
+   h('div',null,h('small',null,'Sessions this week'),h('b',null,weekCount),h('em',null,pct==null?'':(pct>=0?'+':'')+pct+'% vs last week')),
+   h('div',null,h('small',null,isAdmin?'Active packages':'Your active clients'),h('b',null,mine.length)),
+   h('div',null,h('small',null,'Renewals due'),h('b',null,renew.length)),
+   h('div',null,h('small',null,'At risk'),h('b',null,risk.length)),
+   isAdmin?h('div',null,h('small',null,'Sold this month'),h('b',null,extra.sold==null?'...':'$'+Math.round(monthRev).toLocaleString()),h('em',null,sold.length+' package'+(sold.length===1?'':'s'))):null,
+   isAdmin&&extra.owed?h('div',null,h('small',null,'Owed (reminders on)'),h('b',null,'$'+Math.round(owedSum).toLocaleString()),h('em',null,owed.length+' client'+(owed.length===1?'':'s'))):null),
+  h('div',{className:'vf26-ops-grid'},
+   card('Today’s sessions',appts.length,extra.appts==null?empty('Loading bookings...'):!appts.length?empty('No bookings on the calendar today. Walk-ins are logged below.'):
+    h('div',null,Object.keys(groups).map(function(k){return h('div',{key:k,className:'vf26-ops-coach'},h('b',null,k),h('ul',null,groups[k].map(function(a){return h('li',{key:a.id},h('span',{className:'t'},opsTime(a.time)),h('span',null,a.clientName||'Client'),h('small',null,a.status||''));})));}))),
+   card('Renewals due',renew.length,!renew.length?empty('No one is down to 2 sessions or expiring this week.'):
+    h('ul',{className:'vf26-ops-list'},renew.slice(0,8).map(function(r){return h('li',{key:r.pkg.id},h('div',null,h('b',null,r.c.name),h('small',null,(r.pkg.packageName||'Package')+' · '+r.why)),
+     h(OpsReach,{contact:r.c,subject:'Your next package',text:'Hi '+opsFirst(r.c.name)+', you have '+r.left+' session'+(r.left===1?'':'s')+' left on your package. Want me to set up your next one so there is no gap in your training?'}));})),'warn'),
+   card('At risk',risk.length,!risk.length?empty('Everyone with sessions left has trained in the last 2 weeks.'):
+    h('ul',{className:'vf26-ops-list'},risk.slice(0,8).map(function(r){return h('li',{key:r.pkg.id},h('div',null,h('b',null,r.c.name),h('small',null,'No session in '+r.days+' days · '+(r.pkg.sessionsRemaining||0)+' left')),
+     h(OpsReach,{contact:r.c,subject:'Checking in',text:'Hi '+opsFirst(r.c.name)+', haven’t seen you in a while and you still have sessions waiting. When can we get you back in this week?'}));})),'bad'),
+   card('New applications',extra.apps==null?null:apps.length,extra.apps==null?empty('Loading...'):!apps.length?empty('No applications waiting for a reply.'):
+    h('ul',{className:'vf26-ops-list'},apps.slice(0,6).map(function(a){var t=tdDate(a.createdAt||a.submittedAt);var days=t?Math.floor((now-t)/86400000):null;
+     return h('li',{key:a.id},h('div',null,h('b',null,a.name||a.fullName||'Applicant'),h('small',null,(a.goal||a.program||a.service||'Coaching')+(days!=null?' · waiting '+(days?days+' day'+(days===1?'':'s'):'since today'):''))),
+      h(OpsReach,{contact:{email:a.email,phone:a.phone},subject:'Your VFITNESS application',text:'Hi '+opsFirst(a.name||a.fullName)+', thanks for applying to VFITNESS. When is a good time for a quick call about your goals?'}));}))),
+   isAdmin?card('Coach scorecard',null,!Object.keys(score).length?empty('No sessions logged in the last two weeks.'):
+    h('table',{className:'vf26-ops-table'},h('thead',null,h('tr',null,h('th',null,'Coach'),h('th',null,'This week'),h('th',null,'Last week'),h('th',null,'Packages sold'))),
+     h('tbody',null,Object.keys(score).sort(function(a,b){return score[b].week-score[a].week;}).map(function(k){var s=score[k];return h('tr',{key:k},h('td',null,k),h('td',null,s.week),h('td',null,s.last),h('td',null,s.renewals));})))):null));
 }
 window.VF26TodayCheckin=vfFenced(TodayCheckin,false);
 /* ================= RETENTION (staff only) =================

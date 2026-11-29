@@ -2344,3 +2344,39 @@ html[data-vf26]:has(> body[style*="overflow: hidden"]){overflow:hidden !importan
 .vf26-page .vf26-team4-card .ph .sp{display:none} /* the label sat on top of the initials */
 .mu-login form button.w-full.py-4{background:var(--vf-primary,#2f7df6) !important;box-shadow:none !important;text-transform:none;letter-spacing:0;border-radius:12px} /* beats the inline gradient */
 .vf26-page .vf26-pkg .per{display:none} /* no per-session prices in public */
+/* ================= OPERATIONS PULSE (Today, staff) ================= */
+.vf26-ops{display:grid;gap:16px;margin-bottom:22px}
+.vf26-ops-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.vf26-ops-strip>div{padding:14px 16px;border:1px solid var(--vf-border);border-radius:14px;background:var(--vf-panel,rgba(255,255,255,.03));display:grid;gap:2px}
+.vf26-ops-strip small{font-size:.8125rem;color:var(--vf-mute)}
+.vf26-ops-strip b{font-size:1.75rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.vf26-ops-strip em{font-style:normal;font-size:.75rem;color:var(--vf-mute)}
+.vf26-ops-grid{display:grid;gap:14px}
+@media (min-width:900px){.vf26-ops-grid{grid-template-columns:1fr 1fr}}
+.vf26-ops-card{border:1px solid var(--vf-border);border-radius:14px;padding:16px;background:var(--vf-panel,rgba(255,255,255,.03));min-width:0}
+.vf26-ops-card header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.vf26-ops-card h3{font-size:1rem;font-weight:650;margin:0}
+.vf26-ops-card .n{min-width:28px;height:28px;padding:0 8px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.875rem;background:rgba(66,150,240,.14);color:var(--vf-primary,#4296f0)}
+.vf26-ops-card.warn .n{background:rgba(245,183,59,.16);color:#f5b73b}
+.vf26-ops-card.bad .n{background:rgba(249,112,102,.16);color:#f97066}
+.vf26-ops-empty{margin:0;font-size:.875rem;color:var(--vf-mute)}
+.vf26-ops-list{list-style:none;margin:0;padding:0;display:grid}
+.vf26-ops-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--vf-border)}
+.vf26-ops-list li:first-child{border-top:0;padding-top:2px}
+.vf26-ops-list li>div{min-width:0;display:grid}
+.vf26-ops-list b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vf26-ops-list small{font-size:.8125rem;color:var(--vf-mute)}
+.vf26-ops-reach{display:flex;gap:6px;flex-shrink:0}
+.vf26-ops-reach .vf26-btn{min-height:36px;padding:0 12px;font-size:.8125rem;border-radius:10px}
+.vf26-ops-coach{padding:8px 0;border-top:1px solid var(--vf-border)}
+.vf26-ops-coach:first-child{border-top:0;padding-top:0}
+.vf26-ops-coach>b{font-size:.875rem}
+.vf26-ops-coach ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.vf26-ops-coach li{display:grid;grid-template-columns:72px 1fr auto;gap:8px;font-size:.875rem}
+.vf26-ops-coach .t{font-variant-numeric:tabular-nums;color:var(--vf-mute)}
+.vf26-ops-coach small{color:var(--vf-mute);text-transform:capitalize}
+.vf26-ops-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.vf26-ops-table th{text-align:left;font-weight:500;color:var(--vf-mute);padding:6px 8px 8px 0;border-bottom:1px solid var(--vf-border)}
+.vf26-ops-table td{padding:8px 8px 8px 0;border-bottom:1px solid var(--vf-border);font-variant-numeric:tabular-nums}
+.vf26-ops-table tr:last-child td{border-bottom:0}
+@media (max-width:520px){.vf26-ops-list li{flex-direction:column;align-items:flex-start}.vf26-ops-strip b{font-size:1.5rem}}
