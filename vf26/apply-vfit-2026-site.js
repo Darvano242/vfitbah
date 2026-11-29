@@ -287,6 +287,11 @@ once("{id:'siteDesign',label:'Site Editor',icon:'palette'}","{id:'today',label:'
 once("activeTab==='groups'&&React.createElement(window.VF26AdminGroups||'div',null),","activeTab==='today'&&React.createElement(window.VF26TodayCheckin||'div',{clients:clients,user:user,loadAdminData:loadAdminData}),activeTab==='groups'&&React.createElement(window.VF26AdminGroups||'div',null),");
 once("function AdminPage({user}){const[activeTab,setActiveTab]=useState('clients');","function AdminPage({user}){const[activeTab,setActiveTab]=useState('clients');useEffect(()=>{try{var q=new URLSearchParams(location.search);if(q.has('today')||!q.has('tab'))setActiveTab('today');}catch(e){}},[]);");
 
+// 5e5. Welcome email after sign-up (both the sign-up page and the start-here application). window.vfWelcome is in vfit-2026.js.
+once("{merge:true});setCurrentPage(window.vfLandingPage?window.vfLandingPage(false):'dashboard');}catch(err){setError(err.message);}",
+     "{merge:true});try{window.vfWelcome&&window.vfWelcome();}catch(_w){}setCurrentPage(window.vfLandingPage?window.vfLandingPage(false):'dashboard');}catch(err){setError(err.message);}");
+once("setAccountMade(true);}","setAccountMade(true);if(createdAccount){try{window.vfWelcome&&window.vfWelcome();}catch(_w){}}}");
+
 // 5e3. Results page story details: a "Story details" editor next to each gallery photo (component in vfit-2026.js).
 once('/*#__PURE__*/React.createElement("button",{onClick:()=>handleDeleteImage(image.id),','React.createElement(window.VF26StoryEditButton||"span",{image:image,onSaved:loadGallery}),/*#__PURE__*/React.createElement("button",{onClick:()=>handleDeleteImage(image.id),');
 

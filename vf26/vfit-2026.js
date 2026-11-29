@@ -1859,6 +1859,7 @@ function OpsPulse(p){
   d.collection('appointments').where('dateString','==',today).get().then(function(r){set('appts',r.docs.map(function(x){return Object.assign({id:x.id},x.data());}));},function(){set('appts',[]);});
   d.collection('coachingApplications').where('status','in',['new','pending']).get().then(function(r){set('apps',r.docs.map(function(x){return Object.assign({id:x.id},x.data());}));},function(){set('apps',[]);});
   if(isAdmin){
+   d.collection('users').where('role','in',['trainer','admin']).get().then(function(r){set('staff',r.docs.map(function(x){var v=x.data();return {id:x.id,name:String(v.name||v.displayName||'').trim()};}));},function(){set('staff',[]);});
    d.collection('packages').where('createdAt','>=',month).get().then(function(r){set('sold',r.docs.map(function(x){return x.data();}));},function(){set('sold',[]);});
    ncApi('adminPayList').then(function(j){set('owed',(j.reminders||[]).filter(function(x){return x.status==='active';}));},function(){set('owed',null);});
   }
@@ -1881,11 +1882,20 @@ function OpsPulse(p){
  if(!isAdmin){var nm=String(u.name||u.displayName||'').trim().toLowerCase(),id=u.uid||u.id;var own=appts.filter(function(a){return a.trainerId===id||String(a.trainerName||'').trim().toLowerCase()===nm;});if(own.length)appts=own;}
  var groups={};appts.forEach(function(a){var k=a.trainerName||'Unassigned';(groups[k]=groups[k]||[]).push(a);});
  Object.keys(groups).forEach(function(k){groups[k].sort(function(a,b){return String(a.time||'').localeCompare(String(b.time||''));});});
- var score={};
- if(isAdmin){logs.forEach(function(l){var k=l.loggedByName||'Staff';var s=score[k]=score[k]||{week:0,last:0,renewals:0};if(inWeek(l,wk,new Date(wk.getTime()+7*86400000)))s.week++;else if(inWeek(l,lastWk,wk))s.last++;});
-  (extra.sold||[]).forEach(function(x){var t=tdDate(x.createdAt);if(t&&t>=wk){var k=x.assignedBy||x.assignedTrainerName||'Online';var s=score[k]=score[k]||{week:0,last:0,renewals:0};s.renewals++;}});}
+ // Coaches only (accounts with the trainer or admin role). A session a client logged themselves counts for the
+ // coach on their package; anything that cannot be tied to a coach is left out rather than shown under a client.
+ var score={},staff=extra.staff||[],staffByName={},staffById={};
+ staff.forEach(function(s){if(s.name)staffByName[s.name.toLowerCase()]=s.name;staffById[s.id]=s.name;});
+ function coachOf(name,id){if(id&&staffById[id])return staffById[id];var k=String(name||'').trim().toLowerCase();return k&&staffByName[k]?staffByName[k]:null;}
+ var pkgById={};pkgs.forEach(function(x){pkgById[x.id]=x;});
+ function bump(k,f){if(!k)return;var s=score[k]=score[k]||{week:0,last:0,renewals:0};s[f]++;}
+ if(isAdmin&&extra.staff){logs.forEach(function(l){var pk=pkgById[l.packageId]||{};
+   var k=l.loggedByRole==='client'?coachOf(pk.assignedTrainerName,pk.assignedTrainerId):coachOf(l.loggedByName,l.loggedBy);
+   if(inWeek(l,wk,new Date(wk.getTime()+7*86400000)))bump(k,'week');else if(inWeek(l,lastWk,wk))bump(k,'last');});
+  (extra.sold||[]).forEach(function(x){var t=tdDate(x.createdAt);if(t&&t>=wk)bump(coachOf(x.assignedTrainerName||x.assignedBy,x.assignedTrainerId||x.assignedById),'renewals');});
+  staff.forEach(function(s){if(s.name&&!score[s.name])score[s.name]={week:0,last:0,renewals:0};});}
  var sold=extra.sold||[],monthRev=sold.reduce(function(a,x){return a+opsPrice(x);},0),owed=extra.owed||[],owedSum=owed.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
- var apps=extra.apps||[];
+ var appSeen={},apps=(extra.apps||[]).filter(function(a){var k=String(a.email||a.name||a.fullName||a.id).trim().toLowerCase();if(appSeen[k])return false;appSeen[k]=1;return true;});
  var pct=lastCount?Math.round((weekCount-lastCount)/lastCount*100):null;
  function card(title,count,body,tone){return h('section',{className:'vf26-ops-card'+(tone?' '+tone:'')},h('header',null,h('h3',null,title),count!=null?h('span',{className:'n'},count):null),body);}
  function empty(t){return h('p',{className:'vf26-ops-empty'},t);}
@@ -1915,6 +1925,8 @@ function OpsPulse(p){
      h('tbody',null,Object.keys(score).sort(function(a,b){return score[b].week-score[a].week;}).map(function(k){var s=score[k];return h('tr',{key:k},h('td',null,k),h('td',null,s.week),h('td',null,s.last),h('td',null,s.renewals));})))):null));
 }
 window.VF26TodayCheckin=vfFenced(TodayCheckin,false);
+/* Welcome email after sign-up: the server sends it once per account (welcome:<uid>), so a repeat call is harmless. */
+window.vfWelcome=function(){try{ncApi('welcome').catch(function(e){console.warn('Welcome email not sent',e&&e.message);});}catch(e){}};
 /* ================= RETENTION (staff only) =================
    One place to see where clients are about to drop off and where there is room:
    1. Renewals due: active packages with 2 sessions or fewer left, or expiring within 7 days.
