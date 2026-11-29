@@ -1924,6 +1924,198 @@ function OpsPulse(p){
     h('table',{className:'vf26-ops-table'},h('thead',null,h('tr',null,h('th',null,'Coach'),h('th',null,'This week'),h('th',null,'Last week'),h('th',null,'Packages sold'))),
      h('tbody',null,Object.keys(score).sort(function(a,b){return score[b].week-score[a].week;}).map(function(k){var s=score[k];return h('tr',{key:k},h('td',null,k),h('td',null,s.week),h('td',null,s.last),h('td',null,s.renewals));})))):null));
 }
+/* ================= DASHBOARD UPGRADE: EVERY TAB (Nov 29 2026) =================
+   One cached read of packages and recent session logs (ten minutes) feeds the tab panels below, so opening tabs
+   does not multiply database reads. Each tab gets a plain header saying what it is for, and the operational tabs get
+   a panel on top: Clients (roster with filters), Bookings (next 7 days), Calendar (rebuilt, correct dates),
+   Packages (what needs action), Applications (pipeline) and Reports (business numbers). */
+var OPS_CACHE={at:0,p:null};
+function opsData(force){var d=tdDb();if(!d)return Promise.reject(new Error('The database is not ready. Refresh the page.'));
+ if(!force&&OPS_CACHE.p&&Date.now()-OPS_CACHE.at<600000)return OPS_CACHE.p;
+ var since=new Date();since.setDate(since.getDate()-42);since.setHours(0,0,0,0);
+ OPS_CACHE.at=Date.now();
+ OPS_CACHE.p=Promise.all([d.collection('packages').get(),d.collection('sessionLogs').where('createdAt','>=',since).get().catch(function(){return {docs:[]};})])
+  .then(function(r){return {pkgs:r[0].docs.map(function(x){return Object.assign({id:x.id},x.data());}),logs:r[1].docs.map(function(x){return Object.assign({id:x.id},x.data());}).filter(function(l){return !l.undone;})};})
+  .catch(function(e){OPS_CACHE.p=null;throw e;});
+ return OPS_CACHE.p;}
+function useOps(){var s=React.useState({loading:true,error:'',pkgs:[],logs:[]}),st=s[0],set=s[1];
+ function load(force){set(function(o){return Object.assign({},o,{loading:true,error:''});});return opsData(force).then(function(x){set({loading:false,error:'',pkgs:x.pkgs,logs:x.logs});},function(e){set({loading:false,error:(e&&e.message)||'Could not load.',pkgs:[],logs:[]});});}
+ React.useEffect(function(){load(false);},[]);return [st,load];}
+function opsMoney(n){return '$'+Math.round(Number(n)||0).toLocaleString();}
+function opsDay(d){return d?d.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';}
+function OpsStrip(p){return h('div',{className:'vf26-ops-strip'},(p.items||[]).filter(Boolean).map(function(x){return h('div',{key:x[0]},h('small',null,x[0]),h('b',null,x[1]),x[2]?h('em',null,x[2]):null);}));}
+function OpsState(p){return p.st.loading?h('p',{className:'vf26-ops-empty'},'Loading...'):p.st.error?h('p',{className:'vf26-ops-empty'},p.st.error,' ',h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:function(){p.reload(true);}},'Try again')):null;}
+function OpsChips(p){return h('div',{className:'vf26-ops-chips',role:'group','aria-label':p.label||'Filter'},p.items.map(function(x){return h('button',{key:x[0],type:'button','aria-pressed':p.value===x[0],onClick:function(){p.onChange(x[0]);}},x[1],x[2]!=null?h('span',null,x[2]):null);}));}
+
+var TAB_INFO={
+ siteDesign:['Website','Edit the photos, text and offers on vfitbah.com. Changes show on the site when you save.'],
+ clients:['Clients','Everyone with an account. Filter by who needs attention, then reach them in one tap.'],
+ clientManagement:['Client Records','Programs, notes and assessments for each client.'],
+ applications:['Applications','Coaching applications from the website. Answer the oldest first.'],
+ appointments:['Bookings','Every booked session. Confirm new requests and mark sessions done.'],
+ groups:['Groups','Semi private groups of up to 4: places, waitlist and who is in each slot.'],
+ calendar:['Calendar','The week at a glance: bookings and sessions logged, by day.'],
+ packages:['Packages','Sessions bought and used. Log sessions, add packages and catch renewals before they lapse.'],
+ notifications:['Notifications','Automatic reminders, payment reminders and broadcast emails to clients.'],
+ retention:['Retention','Clients drifting away, and the messages that bring them back.'],
+ testimonials:['Testimonials','Client reviews shown on the website. Only publish what clients have approved.'],
+ gallery:['Gallery','Photos used on the website. Real VFITNESS photos only.'],
+ analytics:['Reports','Revenue, packages, sessions and clients over time.'],
+ auditTrail:['Activity Log','Who changed what, and when.']};
+function TabIntro(p){var t=TAB_INFO[p.tab];if(!t)return null;return h('header',{className:'vf26-tabintro'},h('h2',null,t[0]),h('p',null,t[1]));}
+window.VF26TabIntro=vfFenced(TabIntro,true);
+
+/* ---- Clients: roster with filters ---- */
+function ClientsRoster(p){
+ var clients=p.clients||[],ops=useOps(),st=ops[0];
+ var f=React.useState('all'),filter=f[0],setFilter=f[1];var q=React.useState(''),find=q[0],setFind=q[1];var pg=React.useState(1),page=pg[0],setPage=pg[1];
+ var now=new Date(),month=new Date(now.getFullYear(),now.getMonth(),1);
+ var byClient={};(st.pkgs||[]).forEach(function(x){if(x.clientId)(byClient[x.clientId]=byClient[x.clientId]||[]).push(x);});
+ var rows=clients.map(function(c){var list=byClient[c.id]||[],active=list.filter(function(x){return x.status==='active'&&(x.sessionsRemaining||0)>0;});
+  var left=active.reduce(function(a,x){return a+(x.sessionsRemaining||0);},0);
+  var last=null;list.forEach(function(x){var t=tdDate(x.lastSessionAt);if(t&&(!last||t>last))last=t;});
+  var joined=tdDate(c.createdAt);var days=last?Math.floor((now-last)/86400000):null;
+  var coach=(active[0]&&(active[0].assignedTrainerName||active[0].assignedBy))||c.assignedTrainer||'';
+  var tag=!active.length?'none':left<=2?'low':days!=null&&days>=14?'risk':'active';
+  return {c:c,left:left,active:active.length,last:last,days:days,joined:joined,coach:coach,tag:tag,isNew:joined&&joined>=month,packages:list.length};});
+ var count=function(k){return rows.filter(function(r){return k==='all'||(k==='new'?r.isNew:r.tag===k);}).length;};
+ var needle=find.trim().toLowerCase();
+ var shown=rows.filter(function(r){return (filter==='all'||(filter==='new'?r.isNew:r.tag===filter))&&(!needle||(String(r.c.name||'')+' '+String(r.c.email||'')+' '+String(r.c.phone||'')+' '+r.coach).toLowerCase().indexOf(needle)>=0);})
+  .sort(function(a,b){if(filter==='risk')return (b.days||0)-(a.days||0);if(filter==='low')return a.left-b.left;return String(a.c.name||'').localeCompare(String(b.c.name||''));});
+ var per=25,pages=Math.max(1,Math.ceil(shown.length/per)),cur=Math.min(page,pages),slice=shown.slice((cur-1)*per,cur*per);
+ var TAG={active:['On track','ok'],low:['Renewal due','warn'],risk:['At risk','bad'],none:['No package','mute']};
+ return h('section',{className:'vf26-ops vf26-roster','aria-label':'Client roster'},
+  h(OpsStrip,{items:[['Clients',clients.length],['With sessions left',count('active')+count('low')+count('risk')],['Renewal due',count('low')],['At risk',count('risk'),'14+ days since last session'],['New this month',count('new')]]}),
+  h('div',{className:'vf26-ops-card'},
+   h('div',{className:'vf26-ops-tools'},h('input',{type:'search',placeholder:'Search name, email, phone or coach',value:find,onChange:function(e){setFind(e.target.value);setPage(1);},'aria-label':'Search clients'}),
+    h(OpsChips,{value:filter,onChange:function(v){setFilter(v);setPage(1);},items:[['all','All',clients.length],['active','On track',count('active')],['low','Renewal due',count('low')],['risk','At risk',count('risk')],['none','No package',count('none')],['new','New this month',count('new')]]})),
+   st.loading||st.error?h(OpsState,{st:st,reload:ops[1]}):!slice.length?h('p',{className:'vf26-ops-empty'},'No client matches.'):
+   h('div',{className:'vf26-ops-tablewrap'},h('table',{className:'vf26-ops-table vf26-roster-table'},
+    h('thead',null,h('tr',null,h('th',null,'Client'),h('th',null,'Status'),h('th',null,'Sessions left'),h('th',null,'Last session'),h('th',null,'Coach'),h('th',null,'Joined'),h('th',null,''))),
+    h('tbody',null,slice.map(function(r){var t=TAG[r.tag];return h('tr',{key:r.c.id},
+     h('td',null,h('b',null,r.c.name||'Client'),h('small',null,r.c.email||r.c.phone||'')),
+     h('td',null,h('span',{className:'vf26-pill '+t[1]},t[0])),
+     h('td',null,r.active?r.left:'—'),
+     h('td',null,r.last?opsDay(r.last)+(r.days!=null?' ('+r.days+'d)':''):'—'),
+     h('td',null,r.coach||'—'),
+     h('td',null,r.joined?opsDay(r.joined):'—'),
+     h('td',null,h(OpsReach,{contact:{email:r.c.email,phone:r.c.phone||r.c.phoneNumber},subject:'VFITNESS',text:'Hi '+opsFirst(r.c.name)+', '}) ));})))),
+   pages>1?h('div',{className:'vf26-ops-pager'},h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',disabled:cur<=1,onClick:function(){setPage(cur-1);}},'Previous'),h('span',null,'Page '+cur+' of '+pages+' · '+shown.length+' clients'),h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',disabled:cur>=pages,onClick:function(){setPage(cur+1);}},'Next')):null),
+  h('p',{className:'vf26-ops-note'},'Full client cards, with View and Delete, are below.'));
+}
+window.VF26ClientsRoster=vfFenced(ClientsRoster,false);
+
+/* ---- Bookings: the next 7 days ---- */
+function useAppts(from,to){var s=React.useState({loading:true,error:'',list:[]}),st=s[0],set=s[1];
+ function load(){var d=tdDb();if(!d){set({loading:false,error:'The database is not ready.',list:[]});return;}set({loading:true,error:'',list:[]});
+  d.collection('appointments').where('dateString','>=',from).where('dateString','<=',to).get().then(function(r){set({loading:false,error:'',list:r.docs.map(function(x){return Object.assign({id:x.id},x.data());})});},function(e){set({loading:false,error:(e&&e.message)||'Could not load bookings.',list:[]});});}
+ React.useEffect(load,[from,to]);return [st,load];}
+function BookingsPanel(){
+ var now=new Date(),from=opsYmd(now),to=opsYmd(new Date(now.getTime()+6*86400000));
+ var a=useAppts(from,to),st=a[0];var list=st.list.filter(function(x){return x.status!=='cancelled';});
+ var days={};list.forEach(function(x){(days[x.dateString]=days[x.dateString]||[]).push(x);});
+ var pending=list.filter(function(x){return !x.status||x.status==='pending'||x.status==='requested';}).length;
+ return h('section',{className:'vf26-ops','aria-label':'Bookings this week'},
+  h(OpsStrip,{items:[['Today',(days[from]||[]).length],['Next 7 days',list.length],['Waiting to confirm',pending],['Coaches booked',Object.keys(list.reduce(function(o,x){o[x.trainerName||'?']=1;return o;},{})).length]]}),
+  h('div',{className:'vf26-ops-card'},h('header',null,h('h3',null,'Next 7 days')),
+   st.loading?h('p',{className:'vf26-ops-empty'},'Loading...'):st.error?h('p',{className:'vf26-ops-empty'},st.error):!list.length?h('p',{className:'vf26-ops-empty'},'Nothing booked in the next 7 days.'):
+   h('div',{className:'vf26-ops-days'},Object.keys(days).sort().map(function(k){var d=new Date(k+'T12:00:00');
+    return h('div',{key:k,className:'vf26-ops-coach'},h('b',null,d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})),
+     h('ul',null,days[k].sort(function(x,y){return String(x.time||'').localeCompare(String(y.time||''));}).map(function(x){return h('li',{key:x.id},h('span',{className:'t'},opsTime(x.time)),h('span',null,(x.clientName||'Client')+(x.trainerName?' · '+x.trainerName:'')),h('small',null,x.status||'pending'));})));}))),
+  h('p',{className:'vf26-ops-note'},'Confirm or complete each booking in the full list below.'));
+}
+window.VF26BookingsPanel=vfFenced(BookingsPanel,false);
+
+/* ---- Calendar: rebuilt (the old one built its dates wrong) ---- */
+function CalendarWeek(){
+ var o=React.useState(0),offset=o[0],setOffset=o[1];
+ var start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()-start.getDay()+offset*7);
+ var days=[0,1,2,3,4,5,6].map(function(i){return new Date(start.getFullYear(),start.getMonth(),start.getDate()+i,12);});
+ var a=useAppts(opsYmd(days[0]),opsYmd(days[6])),st=a[0];var ops=useOps(),os=ops[0];
+ var today=opsYmd(new Date());
+ var byDay={};st.list.filter(function(x){return x.status!=='cancelled';}).forEach(function(x){(byDay[x.dateString]=byDay[x.dateString]||[]).push(x);});
+ var logsByDay={};(os.logs||[]).forEach(function(l){var t=tdDate(l.createdAt);if(t){var k=opsYmd(t);logsByDay[k]=(logsByDay[k]||0)+1;}});
+ var label=days[0].toLocaleDateString('en-US',{month:'short',day:'numeric'})+' to '+days[6].toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+ return h('section',{className:'vf26-ops vf26-cal','aria-label':'Weekly calendar'},
+  h('div',{className:'vf26-cal-head'},h('h3',null,label),h('div',{className:'vf26-cal-nav'},
+   h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:function(){setOffset(offset-1);}},'Previous week'),
+   h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',disabled:offset===0,onClick:function(){setOffset(0);}},'This week'),
+   h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:function(){setOffset(offset+1);}},'Next week'))),
+  st.error?h('p',{className:'vf26-ops-empty'},st.error):null,
+  h('div',{className:'vf26-cal-grid'},days.map(function(d){var k=opsYmd(d),list=(byDay[k]||[]).sort(function(x,y){return String(x.time||'').localeCompare(String(y.time||''));});
+   return h('div',{key:k,className:'vf26-cal-day'+(k===today?' is-today':'')},
+    h('p',{className:'dw'},d.toLocaleDateString('en-US',{weekday:'short'})),h('p',{className:'dn'},d.getDate()),h('p',{className:'dm'},d.toLocaleDateString('en-US',{month:'short'})),
+    st.loading?h('small',null,'...'):list.length?h('ul',null,list.map(function(x){return h('li',{key:x.id},h('b',null,opsTime(x.time)),h('span',null,x.clientName||'Client'),x.trainerName?h('small',null,x.trainerName):null);})):h('small',null,'No bookings'),
+    logsByDay[k]?h('p',{className:'logged'},logsByDay[k]+' session'+(logsByDay[k]===1?'':'s')+' logged'):null);})));
+}
+window.VF26CalendarWeek=vfFenced(CalendarWeek,false);
+
+/* ---- Packages: what needs action ---- */
+function PackagesPanel(){
+ var ops=useOps(),st=ops[0],now=new Date(),soon=new Date(now.getTime()+7*86400000),month=new Date(now.getFullYear(),now.getMonth(),1);
+ var pk=st.pkgs||[],active=pk.filter(function(x){return x.status==='active';});
+ var low=active.filter(function(x){return (x.sessionsRemaining||0)<=2;}),exp=active.filter(function(x){var t=tdDate(x.expiryDate);return t&&t>=now&&t<=soon&&(x.sessionsRemaining||0)>0;});
+ var lapsed=active.filter(function(x){var t=tdDate(x.expiryDate);return t&&t<now&&(x.sessionsRemaining||0)>0;});
+ var sold=pk.filter(function(x){var t=tdDate(x.createdAt);return t&&t>=month;});
+ var done=pk.filter(function(x){var t=tdDate(x.completedAt);return t&&t>=month;});
+ var open=active.reduce(function(a,x){return a+(x.sessionsRemaining||0);},0);
+ function rows(list,why){return list.slice(0,10).map(function(x){return h('li',{key:x.id},h('div',null,h('b',null,x.clientName||'Client'),h('small',null,(x.packageName||'Package')+' · '+why(x))),
+  h(OpsReach,{contact:{email:x.clientEmail,phone:x.clientPhone},subject:'Your next package',text:'Hi '+opsFirst(x.clientName)+', you have '+(x.sessionsRemaining||0)+' session'+((x.sessionsRemaining||0)===1?'':'s')+' left. Want me to set up your next package so there is no gap?'}));});}
+ return h('section',{className:'vf26-ops','aria-label':'Packages overview'},
+  st.loading||st.error?h(OpsState,{st:st,reload:ops[1]}):h(React.Fragment,null,
+  h(OpsStrip,{items:[['Active packages',active.length],['Sessions still to deliver',open],['Sold this month',sold.length,opsMoney(sold.reduce(function(a,x){return a+opsPrice(x);},0))],['Finished this month',done.length],['Expired with sessions left',lapsed.length]]}),
+  h('div',{className:'vf26-ops-grid'},
+   h('section',{className:'vf26-ops-card warn'},h('header',null,h('h3',null,'2 sessions or fewer'),h('span',{className:'n'},low.length)),low.length?h('ul',{className:'vf26-ops-list'},rows(low.sort(function(a,b){return (a.sessionsRemaining||0)-(b.sessionsRemaining||0);}),function(x){return (x.sessionsRemaining||0)+' left';})):h('p',{className:'vf26-ops-empty'},'None right now.')),
+   h('section',{className:'vf26-ops-card bad'},h('header',null,h('h3',null,'Expiring in 7 days'),h('span',{className:'n'},exp.length)),exp.length?h('ul',{className:'vf26-ops-list'},rows(exp,function(x){return 'expires '+opsDay(tdDate(x.expiryDate))+' · '+(x.sessionsRemaining||0)+' left';})):h('p',{className:'vf26-ops-empty'},'None this week.')))));
+}
+window.VF26PackagesPanel=vfFenced(PackagesPanel,false);
+
+/* ---- Applications: pipeline ---- */
+function ApplicationsPanel(){
+ var s=React.useState({loading:true,error:'',list:[]}),st=s[0],set=s[1];
+ React.useEffect(function(){var d=tdDb();if(!d)return;d.collection('coachingApplications').get().then(function(r){set({loading:false,error:'',list:r.docs.map(function(x){return Object.assign({id:x.id},x.data());})});},function(e){set({loading:false,error:(e&&e.message)||'Could not load.',list:[]});});},[]);
+ var now=new Date(),month=new Date(now.getFullYear(),now.getMonth(),1);
+ var by={};st.list.forEach(function(a){var k=String(a.status||'new').toLowerCase();by[k]=(by[k]||0)+1;});
+ var waiting=st.list.filter(function(a){return ['new','pending'].indexOf(String(a.status||'new').toLowerCase())>=0;}).map(function(a){var t=tdDate(a.createdAt)||(a.createdAtClient?new Date(a.createdAtClient):null);return {a:a,t:t,days:t?Math.floor((now-t)/86400000):null};}).sort(function(x,y){return (y.days||0)-(x.days||0);});
+ var thisMonth=st.list.filter(function(a){var t=tdDate(a.createdAt)||(a.createdAtClient?new Date(a.createdAtClient):null);return t&&t>=month;}).length;
+ return h('section',{className:'vf26-ops','aria-label':'Applications pipeline'},
+  st.loading?h('p',{className:'vf26-ops-empty'},'Loading...'):st.error?h('p',{className:'vf26-ops-empty'},st.error):h(React.Fragment,null,
+  h(OpsStrip,{items:[['Waiting for a reply',waiting.length,waiting[0]&&waiting[0].days!=null?'oldest '+waiting[0].days+' days':''],['This month',thisMonth],['All time',st.list.length]].concat(Object.keys(by).filter(function(k){return k!=='new'&&k!=='pending';}).slice(0,3).map(function(k){return [k.charAt(0).toUpperCase()+k.slice(1),by[k]];}))}),
+  h('section',{className:'vf26-ops-card'},h('header',null,h('h3',null,'Answer these first'),h('span',{className:'n'},waiting.length)),
+   waiting.length?h('ul',{className:'vf26-ops-list'},waiting.slice(0,10).map(function(w){var a=w.a;return h('li',{key:a.id},h('div',null,h('b',null,a.name||a.fullName||'Applicant'),h('small',null,(a.goal||a.trainingType||'Coaching')+(w.days!=null?' · waiting '+w.days+' day'+(w.days===1?'':'s'):''))),
+    h(OpsReach,{contact:{email:a.email,phone:a.whatsapp||a.phone},subject:'Your VFITNESS application',text:'Hi '+opsFirst(a.name||a.fullName)+', thanks for applying to VFITNESS. When is a good time for a quick call about your goals?'}));})):h('p',{className:'vf26-ops-empty'},'Every application has been answered.'))),
+  h('p',{className:'vf26-ops-note'},'Change an application’s status in the full list below once you have contacted them.'));
+}
+window.VF26ApplicationsPanel=vfFenced(ApplicationsPanel,false);
+
+/* ---- Reports: business numbers ---- */
+function ReportsPanel(p){
+ var ops=useOps(),st=ops[0],clients=p.clients||[],now=new Date();
+ var months=[5,4,3,2,1,0].map(function(i){var a=new Date(now.getFullYear(),now.getMonth()-i,1),b=new Date(now.getFullYear(),now.getMonth()-i+1,1);return {a:a,b:b,label:a.toLocaleDateString('en-US',{month:'short'}),rev:0,count:0,newc:0};});
+ (st.pkgs||[]).forEach(function(x){var t=tdDate(x.createdAt)||tdDate(x.purchaseDate);if(!t)return;months.forEach(function(m){if(t>=m.a&&t<m.b){m.rev+=opsPrice(x);m.count++;}});});
+ clients.forEach(function(c){var t=tdDate(c.createdAt);if(!t)return;months.forEach(function(m){if(t>=m.a&&t<m.b)m.newc++;});});
+ var max=Math.max.apply(null,months.map(function(m){return m.rev;}).concat([1]));
+ var byClient={};(st.pkgs||[]).forEach(function(x){if(x.clientId)byClient[x.clientId]=(byClient[x.clientId]||0)+1;});
+ var buyers=Object.keys(byClient).length,repeat=Object.keys(byClient).filter(function(k){return byClient[k]>1;}).length;
+ var types={};(st.pkgs||[]).forEach(function(x){var k=x.packageType||x.packageName||'Other';types[k]=(types[k]||0)+1;});
+ var wk=opsWeekStart(now),weeks=[5,4,3,2,1,0].map(function(i){var a=new Date(wk.getTime()-i*7*86400000);return {a:a,b:new Date(a.getTime()+7*86400000),n:0};});
+ (st.logs||[]).forEach(function(l){var t=tdDate(l.createdAt);weeks.forEach(function(w){if(t&&t>=w.a&&t<w.b)w.n++;});});
+ var wmax=Math.max.apply(null,weeks.map(function(w){return w.n;}).concat([1]));
+ var activeClients=Object.keys((st.pkgs||[]).reduce(function(o,x){if(x.status==='active'&&(x.sessionsRemaining||0)>0&&x.clientId)o[x.clientId]=1;return o;},{})).length;
+ return h('section',{className:'vf26-ops','aria-label':'Business reports'},
+  st.loading||st.error?h(OpsState,{st:st,reload:ops[1]}):h(React.Fragment,null,
+  h(OpsStrip,{items:[['Revenue this month',opsMoney(months[5].rev),months[4].rev?((months[5].rev>=months[4].rev?'+':'')+Math.round((months[5].rev-months[4].rev)/months[4].rev*100)+'% vs '+months[4].label):''],['Paying clients now',activeClients],['Repeat buyers',buyers?Math.round(repeat/buyers*100)+'%':'—',repeat+' of '+buyers+' bought again'],['New accounts this month',months[5].newc]]}),
+  h('div',{className:'vf26-ops-grid'},
+   h('section',{className:'vf26-ops-card'},h('header',null,h('h3',null,'Package revenue, last 6 months')),
+    h('div',{className:'vf26-bars'},months.map(function(m){return h('div',{key:m.label,className:'bar'},h('span',{className:'v'},opsMoney(m.rev)),h('i',{style:{height:Math.max(3,Math.round(m.rev/max*120))+'px'}}),h('span',{className:'l'},m.label),h('small',null,m.count+' sold'));}))),
+   h('section',{className:'vf26-ops-card'},h('header',null,h('h3',null,'Sessions logged per week')),
+    h('div',{className:'vf26-bars'},weeks.map(function(w,i){return h('div',{key:i,className:'bar'},h('span',{className:'v'},w.n),h('i',{style:{height:Math.max(3,Math.round(w.n/wmax*120))+'px'}}),h('span',{className:'l'},opsDay(w.a)));}))),
+   h('section',{className:'vf26-ops-card'},h('header',null,h('h3',null,'Packages by type, all time')),
+    h('table',{className:'vf26-ops-table'},h('tbody',null,Object.keys(types).sort(function(a,b){return types[b]-types[a];}).slice(0,8).map(function(k){return h('tr',{key:k},h('td',null,k),h('td',null,types[k]));})))))),
+  h('p',{className:'vf26-ops-note'},'Revenue is the price saved on each package when it was created. Packages saved without a price count as $0.'));
+}
+window.VF26ReportsPanel=vfFenced(ReportsPanel,false);
+
 window.VF26TodayCheckin=vfFenced(TodayCheckin,false);
 /* Welcome email after sign-up: the server sends it once per account (welcome:<uid>), so a repeat call is harmless. */
 window.vfWelcome=function(){try{ncApi('welcome').catch(function(e){console.warn('Welcome email not sent',e&&e.message);});}catch(e){}};

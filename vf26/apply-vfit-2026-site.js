@@ -292,6 +292,21 @@ once("{merge:true});setCurrentPage(window.vfLandingPage?window.vfLandingPage(fal
      "{merge:true});try{window.vfWelcome&&window.vfWelcome();}catch(_w){}setCurrentPage(window.vfLandingPage?window.vfLandingPage(false):'dashboard');}catch(err){setError(err.message);}");
 once("setAccountMade(true);}","setAccountMade(true);if(createdAccount){try{window.vfWelcome&&window.vfWelcome();}catch(_w){}}}");
 
+// 5e6. Every dashboard tab upgraded (Nov 29 2026). Components live in vfit-2026.js.
+//   Automation Alerts ran about 160 database queries on every dashboard open; it now runs only when asked.
+once("const[alertsLoading,setAlertsLoading]=useState(true)","const[alertsLoading,setAlertsLoading]=useState(false);const[alertsWanted,setAlertsWanted]=useState(false)");
+once("useEffect(()=>{if(!clients||clients.length===0){setAlertsLoading(false);return;}(async()=>{setAlertsLoading(true);","useEffect(()=>{if(!clients||clients.length===0||!alertsWanted){setAlertsLoading(false);return;}(async()=>{setAlertsLoading(true);");
+once("},[clients]);const handleDeleteClient=","},[clients,alertsWanted]);const handleDeleteClient=");
+once('"Automation Alerts"),alertsLoading?','"Automation Alerts"),!alertsWanted?React.createElement("p",{className:"text-sm flex items-center gap-2 flex-wrap",style:{color:\'var(--mu-text-dim)\'}},"Checks workouts, check-ins and photos for up to 40 clients. ",React.createElement("button",{type:"button",className:"vf26-btn vf26-btn-outline sm",onClick:()=>setAlertsWanted(true)},"Run client check")):alertsLoading?');
+//   A plain header on every tab, then a working panel on the operational tabs.
+once("activeTab==='siteDesign'&&","React.createElement(window.VF26TabIntro||'span',{tab:activeTab}),activeTab==='siteDesign'&&");
+once("activeTab==='clients'&&/*#__PURE__*/React.createElement(\"div\",null,","activeTab==='clients'&&React.createElement(window.VF26ClientsRoster||'span',{clients:clients}),activeTab==='clients'&&/*#__PURE__*/React.createElement(\"div\",null,");
+once("activeTab==='appointments'&&/*#__PURE__*/React.createElement(\"div\",{className:\"p-6 bg-gradient-to-br","activeTab==='appointments'&&React.createElement(window.VF26BookingsPanel||'span',null),activeTab==='appointments'&&/*#__PURE__*/React.createElement(\"div\",{className:\"p-6 bg-gradient-to-br");
+once("activeTab==='calendar'&&/*#__PURE__*/React.createElement(WeeklyCalendar,{appointments:appointments,clients:clients}),","activeTab==='calendar'&&React.createElement(window.VF26CalendarWeek||WeeklyCalendar,{appointments:appointments,clients:clients}),");
+once("activeTab==='packages'&&/*#__PURE__*/React.createElement(PackageManagement,","activeTab==='packages'&&React.createElement(window.VF26PackagesPanel||'span',null),activeTab==='packages'&&/*#__PURE__*/React.createElement(PackageManagement,");
+once("activeTab==='applications'&&/*#__PURE__*/React.createElement(ApplicationsReview,null),","activeTab==='applications'&&React.createElement(window.VF26ApplicationsPanel||'span',null),activeTab==='applications'&&/*#__PURE__*/React.createElement(ApplicationsReview,null),");
+once("activeTab==='analytics'&&/*#__PURE__*/React.createElement(RevenueDashboard,","activeTab==='analytics'&&React.createElement(window.VF26ReportsPanel||'span',{clients:clients}),activeTab==='analytics'&&/*#__PURE__*/React.createElement(RevenueDashboard,");
+
 // 5e3. Results page story details: a "Story details" editor next to each gallery photo (component in vfit-2026.js).
 once('/*#__PURE__*/React.createElement("button",{onClick:()=>handleDeleteImage(image.id),','React.createElement(window.VF26StoryEditButton||"span",{image:image,onSaved:loadGallery}),/*#__PURE__*/React.createElement("button",{onClick:()=>handleDeleteImage(image.id),');
 
