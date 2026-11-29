@@ -1999,9 +1999,10 @@ function ClientsRoster(p){
      h('td',null,r.last?opsDay(r.last)+(r.days!=null?' ('+r.days+'d)':''):'—'),
      h('td',null,r.coach||'—'),
      h('td',null,r.joined?opsDay(r.joined):'—'),
-     h('td',null,h(OpsReach,{contact:{email:r.c.email,phone:r.c.phone||r.c.phoneNumber},subject:'VFITNESS',text:'Hi '+opsFirst(r.c.name)+', '}) ));})))),
+     h('td',null,h('span',{className:'vf26-ops-reach'},p.onView?h('button',{type:'button',className:'vf26-btn vf26-btn-primary sm',onClick:function(){p.onView(r.c);}},'View'):null,h(OpsReach,{contact:{email:r.c.email,phone:r.c.phone||r.c.phoneNumber},subject:'VFITNESS',text:'Hi '+opsFirst(r.c.name)+', '}))));})))),
    pages>1?h('div',{className:'vf26-ops-pager'},h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',disabled:cur<=1,onClick:function(){setPage(cur-1);}},'Previous'),h('span',null,'Page '+cur+' of '+pages+' · '+shown.length+' clients'),h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',disabled:cur>=pages,onClick:function(){setPage(cur+1);}},'Next')):null),
-  h('p',{className:'vf26-ops-note'},'Full client cards, with View and Delete, are below.'));
+  p.onShowCards?h('div',{className:'vf26-ops-cardtoggle'},h('p',{className:'vf26-ops-note'},p.showCards?'All '+clients.length+' client cards are showing below. They slow the page down, so hide them when you are done.':'The old card view of every client (with Delete) is hidden to keep this page fast.'),
+   h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:function(){p.onShowCards(!p.showCards);}},p.showCards?'Hide client cards':'Show all client cards')):null);
 }
 window.VF26ClientsRoster=vfFenced(ClientsRoster,false);
 

@@ -2421,3 +2421,4 @@ html[data-vf26]:has(> body[style*="overflow: hidden"]){overflow:hidden !importan
 .vf26-bars .v{font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums}
 .vf26-bars .l{font-size:.75rem;color:var(--vf-mute)}
 .vf26-bars small{font-size:.6875rem;color:var(--vf-mute)}
+.vf26-ops-cardtoggle{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
