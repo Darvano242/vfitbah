@@ -3744,6 +3744,27 @@ function VF26StatementButton(p){
 }
 window.VF26StatementButton=VF26StatementButton;
 
+// Card footer: delete a package that was added by mistake. Asks first (twice if sessions were already
+// logged on it), keeps a copy in "deletedPackages" so it can be put back, then removes it.
+function VF26PackageDelete(p){
+ var s=React.useState(false),busy=s[0],setBusy=s[1],pkg=p.pkg||{};
+ function go(){
+  var name=pkg.packageName||pkg.title||'package',who=p.who||pkg.clientName||'this client';
+  var total=Number(pkg.totalSessions||pkg.sessionsTotal||pkg.sessions)||0,left=Number(pkg.sessionsRemaining);
+  var used=Number(pkg.sessionsCompleted)||(total&&Number.isFinite(left)?Math.max(0,total-left):0);
+  if(!window.confirm('Delete '+who+'’s '+name+'?\n\nUse this only for a package added by mistake. It disappears from Packages, Reports and the client’s dashboard.'))return;
+  if(used>0&&!window.confirm(used+' session'+(used===1?' was':'s were')+' already logged on this package. Delete it anyway?'))return;
+  var d=tdDb();if(!d){window.alert('Database not ready. Refresh and try again.');return;}
+  setBusy(true);
+  var copy=Object.assign({},pkg,{originalId:pkg.id,deletedAt:tdTs(),deletedBy:(window.firebase&&firebase.auth&&firebase.auth().currentUser&&firebase.auth().currentUser.email)||''});delete copy.id;
+  d.collection('deletedPackages').doc(pkg.id).set(copy).catch(function(){return null;})
+   .then(function(){return d.collection('packages').doc(pkg.id).delete();})
+   .then(function(){setBusy(false);OPS_CACHE.at=0;if(p.onDone)p.onDone();},function(e){setBusy(false);window.alert('Package not deleted: '+((e&&e.message)||e));});
+ }
+ return h('button',{type:'button',onClick:go,disabled:busy,className:'vf26-pc-del','aria-label':'Delete this package'},LIco('trash-2',14),busy?'Deleting...':'Delete');
+}
+window.VF26PackageDelete=VF26PackageDelete;
+
 // Bar above the package list. Nothing is sent until the admin ticks the clients who should receive
 // this month's statement and confirms. Clients already sent this month are shown and left unticked.
 function VF26StatementBar(p){

@@ -2484,3 +2484,7 @@ html[data-vf26]:has(> body[style*="overflow: hidden"]){overflow:hidden !importan
 .vf26-sch-msgkinds{display:flex;flex-wrap:wrap;gap:6px}
 .vf26-sch-msg textarea{width:100%;border-radius:12px;border:1px solid var(--vf-border);background:transparent;color:inherit;padding:10px;font:inherit}
 .vf26-sch-msg .acts,.vf26-sch-view .acts{display:flex;flex-wrap:wrap;gap:8px}
+.vf26-pc-foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.vf26-pc-del{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--vf-mute);font:inherit;font-size:.75rem;font-weight:600;cursor:pointer}
+.vf26-pc-del:hover,.vf26-pc-del:focus-visible{color:#ef4444;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08)}
+.vf26-pc-del:disabled{opacity:.6}

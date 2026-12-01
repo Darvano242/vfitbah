@@ -226,7 +226,7 @@ return RC("article",{key:pkg.id,className:"vf26-pc"+(paused?" is-paused":"")},
   RC("button",{type:"button",onClick:()=>toggleAutoRenewal(pkg),className:"vf26-pc-tool"+(pkg.autoRenewalEnabled?" on":"")},RC(Ico,{name:pkg.autoRenewalEnabled?"refresh-cw":"repeat",size:15}),pkg.autoRenewalEnabled?'Auto renew on':'Auto renew'),
   RC("button",{type:"button",onClick:()=>downloadPackageInvoice(pkg,client),className:"vf26-pc-tool"},RC(Ico,{name:"file-text",size:15}),"Invoice")),
  RC(VF26StatementButton,{pkg:pkg,client:client,onSent:()=>{try{loadPackages();}catch(e){}}}),
- RC("footer",{className:"vf26-pc-foot"},"Created ",created));`;
+ RC("footer",{className:"vf26-pc-foot"},RC("span",null,"Created ",created),window.VF26PackageDelete?RC(window.VF26PackageDelete,{pkg:pkg,who:who,onDone:()=>{try{loadPackages();}catch(e){}}}):null));`;
   html=html.slice(0,a)+card+html.slice(b);
   once(`className:"flex items-center gap-2 mb-5 px-4 py-2 rounded-xl font-semibold",style:{background:'var(--mu-surface)',border:'1px solid var(--mu-border)',color:'var(--mu-text-dim)'}},/*#__PURE__*/React.createElement(Ico,{name:"arrow-left",size:16})," All trainers")`,
        `className:"vf26-pc-back"},/*#__PURE__*/React.createElement(Ico,{name:"arrow-left",size:16}),"All trainers")`);
