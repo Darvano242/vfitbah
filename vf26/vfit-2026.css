@@ -2493,3 +2493,10 @@ html[data-vf26]:has(> body[style*="overflow: hidden"]){overflow:hidden !importan
 .vf26-pc-stmt.is-err{border-color:rgba(239,68,68,.45);color:#ef4444}
 .vf26-st-ask{margin:10px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--vf-primary,#4296f0);background:rgba(66,150,240,.1);font-size:.875rem;line-height:1.5}
 .vf26-st-ask p{margin:0}
+/* Packages: All packages / Follow-ups tabs */
+.vf26-pk-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.vf26-pk-tabs .vf26-chip{text-transform:none;letter-spacing:0;color:var(--vf-text,inherit);min-height:44px;padding:.5rem 1rem;font-size:15px;font-weight:600;gap:8px;cursor:pointer}
+.vf26-pk-tabs .vf26-chip .n{font-size:12px;font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}
+.vf26-pk-tabs .vf26-chip.on{background:var(--vf-primary);border-color:var(--vf-primary);color:#fff}
+.vf26-pk-tabs .vf26-chip.on .n{opacity:.85}
+.vf26-ops.vf26-pk-only{margin-bottom:14px}

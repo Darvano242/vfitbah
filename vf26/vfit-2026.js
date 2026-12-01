@@ -2301,14 +2301,27 @@ function PackagesPanel(){
  var sold=pk.filter(function(x){var t=tdDate(x.createdAt);return t&&t>=month;});
  var done=pk.filter(function(x){var t=tdDate(x.completedAt);return t&&t>=month;});
  var open=active.reduce(function(a,x){return a+(x.sessionsRemaining||0);},0);
- function rows(list,why){return list.slice(0,10).map(function(x){return h('li',{key:x.id},h('div',null,h('b',null,x.clientName||'Client'),h('small',null,(x.packageName||'Package')+' · '+why(x))),
+ function rows(list,why){return list.slice(0,40).map(function(x){return h('li',{key:x.id},h('div',null,h('b',null,x.clientName||'Client'),h('small',null,(x.packageName||'Package')+' · '+why(x))),
   h(OpsReach,{contact:{email:x.clientEmail,phone:x.clientPhone},subject:'Your next package',text:'Hi '+opsFirst(x.clientName)+', you have '+(x.sessionsRemaining||0)+' session'+((x.sessionsRemaining||0)===1?'':'s')+' left. Want me to set up your next package so there is no gap?'}));});}
- return h('section',{className:'vf26-ops','aria-label':'Packages overview'},
+ /* Two tabs: the plain package list (default, what trainers need) and Follow-ups (renewals, expiring, lapsed).
+    The list is the PackageManagement block rendered right after this section; Follow-ups hides it. */
+ var tb=React.useState(function(){try{return localStorage.getItem('vf26PkTab')==='follow'?'follow':'list';}catch(e){return 'list';}}),tab=tb[0],setTab=tb[1];
+ var ref=React.useRef(null);
+ React.useEffect(function(){var el=ref.current,sib=el&&el.nextElementSibling;if(sib)sib.hidden=tab!=='list';});
+ React.useEffect(function(){return function(){var el=ref.current,sib=el&&el.nextElementSibling;if(sib)sib.hidden=false;};},[]);
+ function pick(t){setTab(t);try{localStorage.setItem('vf26PkTab',t);}catch(e){}}
+ var ids={};low.concat(exp,lapsed).forEach(function(x){ids[x.id]=1;});var nFollow=Object.keys(ids).length;
+ var tabs=h('div',{className:'vf26-pk-tabs',role:'tablist','aria-label':'Packages view'},
+  h('button',{type:'button',role:'tab','aria-selected':tab==='list',className:'vf26-chip'+(tab==='list'?' on':''),onClick:function(){pick('list');}},'All packages',st.loading?null:h('span',{className:'n'},active.length+' active')),
+  h('button',{type:'button',role:'tab','aria-selected':tab==='follow',className:'vf26-chip'+(tab==='follow'?' on':''),onClick:function(){pick('follow');}},'Follow-ups',st.loading?null:h('span',{className:'n'},nFollow)));
+ if(tab==='list')return h('section',{ref:ref,className:'vf26-ops vf26-pk-only','aria-label':'Packages'},tabs);
+ return h('section',{ref:ref,className:'vf26-ops','aria-label':'Package follow-ups'},tabs,
   st.loading||st.error?h(OpsState,{st:st,reload:ops[1]}):h(React.Fragment,null,
   h(OpsStrip,{items:[['Active packages',active.length],['Sessions still to deliver',open],['Sold this month',sold.length,opsMoney(sold.reduce(function(a,x){return a+opsPrice(x);},0))],['Finished this month',done.length],['Expired with sessions left',lapsed.length]]}),
   h('div',{className:'vf26-ops-grid'},
    h('section',{className:'vf26-ops-card warn'},h('header',null,h('h3',null,'2 sessions or fewer'),h('span',{className:'n'},low.length)),low.length?h('ul',{className:'vf26-ops-list'},rows(low.sort(function(a,b){return (a.sessionsRemaining||0)-(b.sessionsRemaining||0);}),function(x){return (x.sessionsRemaining||0)+' left';})):h('p',{className:'vf26-ops-empty'},'None right now.')),
-   h('section',{className:'vf26-ops-card bad'},h('header',null,h('h3',null,'Expiring in 7 days'),h('span',{className:'n'},exp.length)),exp.length?h('ul',{className:'vf26-ops-list'},rows(exp,function(x){return 'expires '+opsDay(tdDate(x.expiryDate))+' · '+(x.sessionsRemaining||0)+' left';})):h('p',{className:'vf26-ops-empty'},'None this week.')))));
+   h('section',{className:'vf26-ops-card bad'},h('header',null,h('h3',null,'Expiring in 7 days'),h('span',{className:'n'},exp.length)),exp.length?h('ul',{className:'vf26-ops-list'},rows(exp,function(x){return 'expires '+opsDay(tdDate(x.expiryDate))+' · '+(x.sessionsRemaining||0)+' left';})):h('p',{className:'vf26-ops-empty'},'None this week.')),
+   h('section',{className:'vf26-ops-card'},h('header',null,h('h3',null,'Expired with sessions left'),h('span',{className:'n'},lapsed.length)),lapsed.length?h('ul',{className:'vf26-ops-list'},rows(lapsed.slice().sort(function(a,b){return (tdDate(b.expiryDate)||0)-(tdDate(a.expiryDate)||0);}),function(x){return 'expired '+opsDay(tdDate(x.expiryDate))+' · '+(x.sessionsRemaining||0)+' left';})):h('p',{className:'vf26-ops-empty'},'None.')))));
 }
 window.VF26PackagesPanel=vfFenced(PackagesPanel,false);
 
