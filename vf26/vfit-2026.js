@@ -3729,39 +3729,44 @@ function stSentLabel(pkg){var d=pkg.lastStatementAt;try{d=d&&d.toDate?d.toDate()
 
 // Card button: Email statement, or the date it went out this month.
 function VF26StatementButton(p){
- var s=React.useState('idle'),st=s[0],set=s[1],pkg=p.pkg,client=p.client;
+ var s=React.useState('idle'),st=s[0],set=s[1],pkg=p.pkg,client=p.client,er=React.useState(''),err=er[0],setErr=er[1];
  var r=stRecipient(pkg,client),sent=stSentThisMonth(pkg),noMail=!stEmailOk(r.email);
+ // Tap once to ask, tap again within 6 seconds to send (browser pop-ups can be blocked, so none are used).
+ React.useEffect(function(){if(st!=='ask')return;var t=setTimeout(function(){set('idle');},6000);return function(){clearTimeout(t);};},[st]);
  function go(){
-  if(noMail){window.alert((r.name||'This client')+' has no email address on file. Add one to the client record first.');return;}
-  if(sent&&!window.confirm(r.name+' already received the '+stMonthLabel()+' statement. Send it again?'))return;
-  if(!sent&&!window.confirm('Email the '+stMonthLabel()+' statement to '+(r.name||r.email)+' at '+r.email+'?'))return;
+  if(noMail){setErr('No email on file. Add one to the client record first.');return;}
+  if(st!=='ask'){setErr('');set('ask');return;}
   set('sending');
-  stSend(pkg,client).then(function(){set('done');if(p.onSent)p.onSent();},function(e){set('idle');window.alert('Statement not sent: '+((e&&e.message)||e));});
+  stSend(pkg,client).then(function(){set('done');if(p.onSent)p.onSent();},function(e){set('idle');setErr('Not sent: '+((e&&e.message)||e));});
  }
- var on=sent||st==='done';
- return h('button',{type:'button',onClick:go,disabled:st==='sending',className:'vf26-pc-tool vf26-pc-stmt'+(on?' on':'')+(noMail?' is-off':''),title:noMail?'No email on file':r.email},
-  LIco(on?'mail-check':'mail',15),st==='sending'?'Sending statement...':on?stSentLabel(pkg):noMail?'No email on file':'Email statement');
+ var on=(sent||st==='done')&&st!=='ask';
+ var first=String(r.name||'client').split(' ')[0];
+ return h('button',{type:'button',onClick:go,disabled:st==='sending',className:'vf26-pc-tool vf26-pc-stmt'+(on?' on':'')+(noMail?' is-off':'')+(st==='ask'?' is-ask':'')+(err?' is-err':''),title:noMail?'No email on file':r.email,'aria-live':'polite'},
+  LIco(on?'mail-check':'mail',15),st==='sending'?'Sending statement...':st==='ask'?(sent?'Send '+first+' again? Tap to confirm':'Send to '+first+'? Tap to confirm'):err?err:on?stSentLabel(pkg):noMail?'No email on file':'Email statement');
 }
 window.VF26StatementButton=VF26StatementButton;
 
 // Card footer: delete a package that was added by mistake. Asks first (twice if sessions were already
 // logged on it), keeps a copy in "deletedPackages" so it can be put back, then removes it.
 function VF26PackageDelete(p){
- var s=React.useState(false),busy=s[0],setBusy=s[1],pkg=p.pkg||{};
+ var s=React.useState(false),busy=s[0],setBusy=s[1],pkg=p.pkg||{},k=React.useState(0),step=k[0],setStep=k[1],er=React.useState(''),err=er[0],setErr=er[1];
+ var total=Number(pkg.totalSessions||pkg.sessionsTotal||pkg.sessions)||0,left=Number(pkg.sessionsRemaining);
+ var used=Number(pkg.sessionsCompleted)||(total&&Number.isFinite(left)?Math.max(0,total-left):0);
+ // Tap to ask, tap again to delete (a third tap if sessions were logged). Resets after 6 seconds.
+ React.useEffect(function(){if(!step)return;var t=setTimeout(function(){setStep(0);},6000);return function(){clearTimeout(t);};},[step]);
  function go(){
-  var name=pkg.packageName||pkg.title||'package',who=p.who||pkg.clientName||'this client';
-  var total=Number(pkg.totalSessions||pkg.sessionsTotal||pkg.sessions)||0,left=Number(pkg.sessionsRemaining);
-  var used=Number(pkg.sessionsCompleted)||(total&&Number.isFinite(left)?Math.max(0,total-left):0);
-  if(!window.confirm('Delete '+who+'’s '+name+'?\n\nUse this only for a package added by mistake. It disappears from Packages, Reports and the client’s dashboard.'))return;
-  if(used>0&&!window.confirm(used+' session'+(used===1?' was':'s were')+' already logged on this package. Delete it anyway?'))return;
-  var d=tdDb();if(!d){window.alert('Database not ready. Refresh and try again.');return;}
+  setErr('');
+  if(step<(used>0?2:1)){setStep(step+1);return;}
+  setStep(0);
+  var d=tdDb();if(!d){setErr('Database not ready, refresh');return;}
   setBusy(true);
   var copy=Object.assign({},pkg,{originalId:pkg.id,deletedAt:tdTs(),deletedBy:(window.firebase&&firebase.auth&&firebase.auth().currentUser&&firebase.auth().currentUser.email)||''});delete copy.id;
   d.collection('deletedPackages').doc(pkg.id).set(copy).catch(function(){return null;})
    .then(function(){return d.collection('packages').doc(pkg.id).delete();})
-   .then(function(){setBusy(false);OPS_CACHE.at=0;if(p.onDone)p.onDone();},function(e){setBusy(false);window.alert('Package not deleted: '+((e&&e.message)||e));});
+   .then(function(){setBusy(false);OPS_CACHE.at=0;if(p.onDone)p.onDone();},function(e){setBusy(false);setErr('Not deleted: '+((e&&e.message)||e));});
  }
- return h('button',{type:'button',onClick:go,disabled:busy,className:'vf26-pc-del','aria-label':'Delete this package'},LIco('trash-2',14),busy?'Deleting...':'Delete');
+ var label=busy?'Deleting...':err?err:step===1?(used>0?used+' sessions logged. Tap again':'Delete this package? Tap to confirm'):step===2?'Last check: tap to delete':'Delete';
+ return h('button',{type:'button',onClick:go,disabled:busy,className:'vf26-pc-del'+(step||err?' is-ask':''),'aria-label':step?'Confirm delete':'Delete this package','aria-live':'polite'},LIco('trash-2',14),label);
 }
 window.VF26PackageDelete=VF26PackageDelete;
 
@@ -3773,6 +3778,7 @@ function VF26StatementBar(p){
  var o=React.useState(false),open=o[0],setOpen=o[1],sel=React.useState({}),picked=sel[0],setPicked=sel[1];
  var q2=React.useState(''),find=q2[0],setFind=q2[1];
  var stopRef=React.useRef(false);
+ var ak=React.useState(false),ask=ak[0],setAsk=ak[1];
  function clientOf(pkg){for(var i=0;i<clients.length;i++)if(clients[i].id===pkg.clientId)return clients[i];return null;}
  var rows=list.map(function(pkg){var r=stRecipient(pkg,clientOf(pkg));return {pkg:pkg,r:r,ok:stEmailOk(r.email),sent:stSentThisMonth(pkg)};});
  var withMail=rows.filter(function(x){return x.ok;}),due=withMail.filter(function(x){return !x.sent;});
@@ -3787,9 +3793,8 @@ function VF26StatementBar(p){
   stSend(x.pkg,clientOf(x.pkg),me).then(function(){setRun({state:'idle',sent:0,failed:0,total:0,msg:'Sample sent to '+me+' using '+(x.r.name||'a client')+'\'s package. Nothing was sent to the client.'});},function(e){setRun({state:'idle',sent:0,failed:0,total:0,msg:'Sample failed: '+((e&&e.message)||e)});});}
  function sendChosen(){
   var q=chosen.slice();if(!q.length)return;
-  var resend=q.filter(function(x){return x.sent;}).length;
-  if(!window.confirm('Email the '+stMonthLabel()+' statement to '+q.length+' client'+(q.length===1?'':'s')+'?\n\n'+q.map(function(x){return x.r.name||x.r.email;}).slice(0,12).join('\n')+(q.length>12?'\nand '+(q.length-12)+' more':'')+(resend?'\n\n'+resend+' of them already received it this month.':'')))return;
-  stopRef.current=false;var i=0,ok=0,bad=0,errs=[];
+  if(!ask){setAsk(true);return;}
+  setAsk(false);stopRef.current=false;var i=0,ok=0,bad=0,errs=[];
   setRun({state:'sending',sent:0,failed:0,total:q.length,msg:''});
   function step(){
    if(stopRef.current||i>=q.length){setRun({state:'idle',sent:ok,failed:bad,total:q.length,msg:(stopRef.current?'Stopped. ':'Finished. ')+ok+' statement'+(ok===1?'':'s')+' sent'+(bad?', '+bad+' not sent ('+errs.slice(0,3).join('; ')+')':'')+'.'});setPicked({});if(p.onDone)p.onDone();return;}
@@ -3819,10 +3824,14 @@ function VF26StatementBar(p){
      h('input',{type:'checkbox',checked:on,disabled:!x.ok||busy,onChange:function(){toggle(x.pkg.id);}}),
      h('span',{className:'vf26-st-who'},h('b',null,x.r.name||'Unnamed client'),h('small',null,x.ok?x.r.email:'No email on file')),
      h('span',{className:'vf26-st-tag'+(x.sent?' sent':'')},x.sent?stSentLabel(x.pkg).replace('Statement sent','Sent'):x.ok?'Not sent':'')));})),
+   ask&&!busy?h('div',{className:'vf26-st-ask',role:'alert'},
+    h('p',null,h('b',null,'Email the '+stMonthLabel()+' statement to '+chosen.length+' client'+(chosen.length===1?'':'s')+'?'),' ',
+     chosen.map(function(x){return x.r.name||'client';}).slice(0,8).join(', ')+(chosen.length>8?' and '+(chosen.length-8)+' more':'')+'.',
+     chosen.filter(function(x){return x.sent;}).length?' '+chosen.filter(function(x){return x.sent;}).length+' already got it this month.':'')):null,
    h('div',{className:'vf26-st-foot'},
-    b('Close',function(){if(!busy){setOpen(false);setPicked({});setFind('');}},'vf26-btn-ghost',busy),
+    b(ask?'Cancel':'Close',function(){if(ask){setAsk(false);return;}if(!busy){setOpen(false);setPicked({});setFind('');}},'vf26-btn-ghost',busy),
     run.state==='sending'?b('Stop',function(){stopRef.current=true;},'vf26-btn-outline'):
-     b(chosen.length?'Send to '+chosen.length+' selected':'Select clients to send',sendChosen,'vf26-btn-primary',busy||!chosen.length))):null);
+     b(ask?'Yes, send '+chosen.length+' now':chosen.length?'Send to '+chosen.length+' selected':'Select clients to send',sendChosen,'vf26-btn-primary',busy||!chosen.length))):null);
 }
 window.VF26StatementBar=VF26StatementBar;
 
