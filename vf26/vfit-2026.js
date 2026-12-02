@@ -1239,7 +1239,7 @@ function HomePageV3(props){
   h('dl',{className:'vfx-facts','aria-label':'Why VFITNESS'},
    h('div',null,h('dd',null,'2,000+'),h('dt',null,'Clients served since 2018')),
    h('div',null,h('dd',null,VFX_SHOW.value),h('dt',null,VFX_SHOW.label)),
-   h('div',null,h('dd',null,'Empire'),h('dt',null,'Train with us at Empire Fitness, Nassau'))));
+   h('div',null,h('dd',null,'Your gym'),h('dt',null,'Train with us at a gym location convenient to you'))));
 
  var ways=h('section',{id:'vfx-ways',className:'vfx-sec','aria-labelledby':'vfx-ways-h'},
   h('div',{className:'vfx-wrap'},
