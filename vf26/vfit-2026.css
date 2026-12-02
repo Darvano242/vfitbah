@@ -2500,3 +2500,34 @@ html[data-vf26]:has(> body[style*="overflow: hidden"]){overflow:hidden !importan
 .vf26-pk-tabs .vf26-chip.on{background:var(--vf-primary);border-color:var(--vf-primary);color:#fff}
 .vf26-pk-tabs .vf26-chip.on .n{opacity:.85}
 .vf26-ops.vf26-pk-only{margin-bottom:14px}
+/* Homepage marketing sections (Dec 2 2026): big idea, series, 12 weeks, paths, app sign-up */
+.vfx-h1-idea{font-size:clamp(2.25rem,7vw,4.25rem);line-height:1.02;text-wrap:balance}
+.vfx-hero .vfx-cta-app{color:var(--x-dk-ink);border-color:var(--x-dk-line);background:transparent}
+.vfx-facts dd{text-wrap:balance}
+.vfx-reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.vfx-reel{position:relative;display:block;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:var(--x-dk-card);color:#fff;text-decoration:none}
+.vfx-reel video,.vfx-reel img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.32,.72,0,1)}
+.vfx-reel:hover video,.vfx-reel:hover img{transform:scale(1.03)}
+.vfx-reel-t{position:absolute;left:0;right:0;bottom:0;padding:14px;font-weight:600;font-size:.9375rem;background:rgba(10,11,10,.72)}
+.vfx-reel-soon{display:grid;gap:8px;margin-top:24px;padding:24px;border:1px solid var(--x-dk-line);border-radius:16px;background:var(--x-dk-card)}
+.vfx-reel-soon b{font-size:1.25rem}
+.vfx-reel-soon span{color:var(--x-dk-mut)}
+.vfx-talk-card{display:grid;gap:16px;padding:24px;border-radius:16px;background:var(--x-bg);border:1px solid var(--x-line)}
+.vfx-talk-facts{display:grid;gap:12px;margin:0}
+.vfx-talk-facts div{display:grid;gap:2px}
+.vfx-talk-facts dt{font-size:.8125rem;color:var(--x-mut)}
+.vfx-talk-facts dd{margin:0;font-size:1.125rem;font-weight:600}
+.vfx-paths{display:grid;grid-template-columns:1fr;gap:16px;margin:24px 0 20px}
+.vfx-path{display:flex;flex-direction:column;gap:4px;padding:24px;border:1px solid var(--x-line);border-radius:16px;background:var(--x-bg);transition:transform .25s cubic-bezier(.32,.72,0,1)}
+.vfx-path:hover{transform:translateY(-2px)}
+.vfx-path .vfx-h3{margin:0 0 4px}
+.vfx-path .vf26-btn{margin-top:auto;align-self:flex-start;min-height:44px}
+.vfx-path-time{display:flex;align-items:center;gap:8px;margin:8px 0 16px;font-weight:600;font-size:.9375rem}
+.vfx-chart{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--x-line)}
+.vfx-chart img{display:block;width:100%;height:auto}
+@media (min-width:900px){
+ .vfx-paths{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .vfx-reels{gap:20px}
+}
+@media (max-width:599px){.vfx-reels{grid-template-columns:repeat(3,minmax(140px,1fr));overflow-x:auto;scroll-snap-type:x mandatory}.vfx-reel{scroll-snap-align:start}}
+@media (prefers-reduced-motion:reduce){.vfx-path,.vfx-reel video,.vfx-reel img{transition:none}}

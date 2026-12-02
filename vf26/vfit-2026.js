@@ -1196,6 +1196,14 @@ function HomePageClassic(props){
    the end of vfit-2026.css, scoped to .vfx, with no overrides of other pages.
    Roll back without a deploy: set window.VF_HOME_CLASSIC = true before this script, or revert the commit.
    Only real VFITNESS media is used here (founder portrait, team photo, event photos, app screens, client gallery). */
+/* Homepage marketing settings (Dec 2 2026). Edit these, then deploy.
+   VFX_IDEA: the one-line big idea. VFX_SHOW: update with the result after Dec 5.
+   VFX_TALK: next "Your first 12 weeks" session. VFX_SERIES: newest first, {title,url,video?,poster?}. */
+var VFX_IDEA='Coached by a trainer who steps on stage himself.';
+var VFX_SHOW={value:'Dec 5',label:'Coach Darvano on stage, Men’s Physique'};
+var VFX_TALK={date:'Saturday, January 2, 2027',time:'10:00 AM',place:'Empire Fitness, Nassau, or join online'};
+var VFX_SERIES=[];
+var VFX_APP_START='https://vfitnow.app/start';
 function HomePageV3(props){
  var setCurrentPage=props.setCurrentPage;
  React.useEffect(function(){try{window.scrollTo(0,0);}catch(e){}},[]);
@@ -1216,22 +1224,22 @@ function HomePageV3(props){
  var hero=h('section',{className:'vfx-hero','aria-labelledby':'vfx-h1'},
   h('div',{className:'vfx-hero-in'},
    h('div',{className:'vfx-hero-copy'},
-    h('p',{className:'vfx-eyebrow'},'Nassau, The Bahamas'),
+    h('p',{className:'vfx-eyebrow'},'VFITNESS · Nassau, The Bahamas'),
     h(PromoHeadliner,null),
-    h('h1',{id:'vfx-h1',className:'vfx-h1'},'Build strength.',h('br',null),'See your progress.'),
-    h('p',{className:'vfx-lead'},'Expert coaching in small groups of up to four, here in Nassau. Or train anywhere with the VFIT app.'),
+    h('h1',{id:'vfx-h1',className:'vfx-h1 vfx-h1-idea'},VFX_IDEA),
+    h('p',{className:'vfx-lead'},'Put your fitness goal in our hands. You bring a few hours a week. We bring the plan, the coaching and the accountability.'),
     h('div',{className:'vfx-hero-acts'},
-     cta(),
-     h('a',{className:'vfx-text-link',href:'#vfx-ways',onClick:toWays},'Explore training options',icon('arrow',15))),
+     cta('Book a free consult'),
+     h('a',{className:'vf26-btn vf26-btn-outline vfx-cta vfx-cta-app',href:VFX_APP_START,target:'_blank',rel:'noopener noreferrer',onClick:function(){vfTrack('vfit_app_link_clicked',{path:'home_hero'});}},'Start free on the app',icon('arrow',15))),
     h('p',{className:'vfx-fine'},'A coach contacts you to confirm a suitable time. Prefer to chat? ',
      h('a',{href:waLink('home'),target:'_blank',rel:'noopener noreferrer',onClick:function(){vfTrack('whatsapp_clicked',{path:'home'});}},'Message us on WhatsApp'),'.')),
    h('figure',{className:'vfx-hero-photo'},
     h('img',{src:'/vf26/pbb26-1-group-sm.webp',srcSet:'/vf26/pbb26-1-group-sm.webp 720w, /vf26/pbb26-1-group.webp 1600w',sizes:'(min-width: 900px) 58vw, 100vw',alt:'VFITNESS clients and coaches in pink under the VFITNESS tent at the PINK Beach Burn, Goodman’s Bay',width:1600,height:1200,loading:'eager',decoding:'async',fetchpriority:'high',style:{objectPosition:'50% 62%'}}),
     h('figcaption',null,h('b',null,'The VFITNESS community'),'PINK Beach Burn, Goodman’s Bay'))),
-  h('dl',{className:'vfx-facts'},
-   h('div',null,h('dd',null,'2,000+'),h('dt',null,'Clients served')),
-   h('div',null,h('dd',null,'2018'),h('dt',null,'Coaching since')),
-   h('div',null,h('dd',null,'3'),h('dt',null,'Nassau locations'))));
+  h('dl',{className:'vfx-facts','aria-label':'Why VFITNESS'},
+   h('div',null,h('dd',null,'2,000+'),h('dt',null,'Clients served since 2018')),
+   h('div',null,h('dd',null,VFX_SHOW.value),h('dt',null,VFX_SHOW.label)),
+   h('div',null,h('dd',null,'Empire'),h('dt',null,'Train with us at Empire Fitness, Nassau'))));
 
  var ways=h('section',{id:'vfx-ways',className:'vfx-sec','aria-labelledby':'vfx-ways-h'},
   h('div',{className:'vfx-wrap'},
@@ -1332,9 +1340,69 @@ function HomePageV3(props){
 
  var closing=h('section',{className:'vfx-sec vfx-dark vfx-closing','aria-labelledby':'vfx-end-h'},
   h('div',{className:'vfx-wrap vfx-narrow'},
-   h('h2',{id:'vfx-end-h',className:'vfx-h2'},'Start with a free consultation.'),
-   h('p',{className:'vfx-p'},'Tell us your goal and a VFITNESS coach will contact you to confirm a time.'),
-   cta()));
+   h('h2',{id:'vfx-end-h',className:'vfx-h2'},'Close mouth doesn’t get fed.'),
+   h('p',{className:'vfx-p'},'Tell us your goal. A VFITNESS coach replies and books your free consult.'),
+   cta('Book my free consult')));
+
+ /* Street interview series: newest 3 episodes from VFX_SERIES (newest first). Empty list shows the launch card. */
+ var eps=VFX_SERIES.slice(0,3);
+ var series=h('section',{id:'vfx-series',className:'vfx-sec vfx-dark','aria-labelledby':'vfx-series-h'},
+  h('div',{className:'vfx-wrap'},
+   h('div',{className:'vfx-head'},h('div',null,h('p',{className:'vfx-over'},'The street series'),h('h2',{id:'vfx-series-h',className:'vfx-h2'},'How did you get that body?')),
+    h('a',{className:'vfx-text-link',href:'https://www.instagram.com/xvfitnessx',target:'_blank',rel:'noopener noreferrer'},'Every episode on Instagram',icon('arrow',15))),
+   h('p',{className:'vfx-p'},'We stop people around Nassau who put in the work and ask how they did it. Real answers, no filters, new episodes every week.'),
+   eps.length?h('div',{className:'vfx-reels'},eps.map(function(e){return h('a',{key:e.url,className:'vfx-reel',href:e.url,target:'_blank',rel:'noopener noreferrer'},
+     e.video?h('video',{src:e.video,poster:e.poster||undefined,muted:true,playsInline:true,autoPlay:!reduceMotion,loop:true,preload:'metadata'}):img(e.poster,e.title,540,960),
+     h('span',{className:'vfx-reel-t'},e.title));})):
+    h('div',{className:'vfx-reel-soon'},h('b',null,'Episode 1 drops after December 5.'),h('span',null,'Want to be on it? Message us and tell us your story.'),
+     h('a',{className:'vfx-text-link',href:waLink('series'),target:'_blank',rel:'noopener noreferrer'},'Nominate yourself',icon('arrow',15)))));
+
+ /* Monthly presentation: the selling script. Seats go through the consultation intake so every signup is followed up. */
+ var talk=h('section',{id:'vfx-12weeks',className:'vfx-sec vfx-bone','aria-labelledby':'vfx-talk-h'},
+  h('div',{className:'vfx-wrap vfx-two'},
+   h('div',null,
+    h('p',{className:'vfx-over'},'Free monthly session'),
+    h('h2',{id:'vfx-talk-h',className:'vfx-h2'},'Your first 12 weeks.'),
+    h('p',{className:'vfx-p'},'45 minutes on what actually moves results: training, food and consistency. Then a live walk through the VFIT app and your questions answered by a coach.')),
+   h('div',{className:'vfx-talk-card'},
+    h('dl',{className:'vfx-talk-facts'},
+     h('div',null,h('dt',null,'Next session'),h('dd',null,VFX_TALK.date)),
+     h('div',null,h('dt',null,'Time'),h('dd',null,VFX_TALK.time)),
+     h('div',null,h('dt',null,'Where'),h('dd',null,VFX_TALK.place))),
+    h('button',{type:'button',className:'vf26-btn vf26-btn-primary vfx-cta',onClick:lead(setCurrentPage,{vf_lead_type:'First 12 weeks session'})},'Save my seat',arrow()),
+    h('p',{className:'vfx-note'},'Free. Seats are limited. We confirm your seat by text or email.'))));
+
+ /* Pick your path: lead with the result and the time it takes, not the price. */
+ var PATHS=[
+  {over:'In person · 1 on 1',title:'A coach runs every session.',p:'Your plan is written for you and every rep is checked. You just show up.',time:'About 3 hours a week',btn:'Book a free consult',act:lead(setCurrentPage,{vf_lead_type:'1 on 1'})},
+  {over:'Semi-private · up to 4',title:'Coaching with a small group beside you.',p:'The same written plan and coaching, with people working as hard as you are.',time:'About 3 hours a week',btn:'Book a free consult',act:consult},
+  {over:'Online · VFIT app',title:'Train anywhere, on your schedule.',p:'Workouts, food and progress in one app. Add a VFITNESS coach whenever you want one.',time:'30 to 45 minutes a day',btn:'Start free on the app',href:VFX_APP_START}];
+ var paths=h('section',{id:'vfx-ways',className:'vfx-sec','aria-labelledby':'vfx-ways-h'},
+  h('div',{className:'vfx-wrap'},
+   h('h2',{id:'vfx-ways-h',className:'vfx-h2'},'Pick your path.'),
+   h('div',{className:'vfx-paths'},PATHS.map(function(c){return h('article',{key:c.over,className:'vfx-path'},
+    h('p',{className:'vfx-over'},c.over),h('h3',{className:'vfx-h3'},c.title),h('p',{className:'vfx-p'},c.p),
+    h('p',{className:'vfx-path-time'},icon('clock',16),c.time),
+    c.href?h('a',{className:'vf26-btn vf26-btn-outline',href:c.href,target:'_blank',rel:'noopener noreferrer',onClick:function(){vfTrack('vfit_app_link_clicked',{path:'home_paths'});}},c.btn,icon('arrow',15)):
+     h('button',{type:'button',className:'vf26-btn vf26-btn-primary',onClick:c.act},c.btn,arrow()));})),
+   h('button',{type:'button',className:'vfx-text-link',onClick:svc('vf26-packages')},'All packages and terms',icon('arrow',15))));
+
+ /* App: the prep weight chart, then the sign-up. */
+ var appSign=h('section',{className:'vfx-sec','aria-labelledby':'vfx-app-h'},
+  h('div',{className:'vfx-wrap vfx-two'},
+   h('figure',{className:'vfx-chart'},img('/vf26/prep-weight-chart-2026.jpg','VFIT app weight trend chart from Coach Darvano’s show prep, November 2026',795,900)),
+   h('div',null,
+    h('p',{className:'vfx-over'},'VFIT by VFITNESS'),
+    h('h2',{id:'vfx-app-h',className:'vfx-h2'},'One bad weigh-in won’t fool you.'),
+    h('p',{className:'vfx-p'},'This is Coach Darvano’s own show prep in the VFIT app. The 7-day average shows the real trend, so a bad morning never knocks you off the plan.'),
+    h('dl',{className:'vfx-feats'},[
+     ['Workouts','Guided sessions with every set logged.'],
+     ['Nutrition','Log food against your calorie and protein targets.'],
+     ['Progress','Your weigh-in trend, measurements and photos.'],
+     ['Coaching','A VFITNESS coach who reviews your progress in the app.']].map(function(x){return h('div',{key:x[0]},h('dt',null,x[0]),h('dd',null,x[1]));})),
+    h('div',{className:'vfx-acts'},
+     h('a',{className:'vf26-btn vf26-btn-primary vfx-cta',href:VFX_APP_START,target:'_blank',rel:'noopener noreferrer',onClick:function(){vfTrack('vfit_app_link_clicked',{path:'home_app'});}},'Create your free account',arrow())),
+    h('p',{className:'vfx-note'},'7 days free at vfitnow.app. The app is separate from the client portal on this website.'))));
 
  var dialog=null;
  if(dlg==='team')dialog=h(HomeDialog,{id:'vfh-d-team',onClose:close,wide:true,label:'Meet VFITNESS',title:'Real coaches. Right here in Nassau.',
@@ -1351,7 +1419,7 @@ function HomePageV3(props){
   h('p',null,'Come on your own. We will help match you with a suitable group and schedule.'),
   h('p',{className:'vfh-note'},'Gym membership is separate. Your coach confirms availability and explains package terms before you pay. Sessions are 60 minutes; packages expire 45 days after purchase, with paused time added back; sessions cancelled with less than 24 hours notice may be forfeited.'));
 
- return h('main',{className:'vf26 vfx'},hero,ways,flagship,app,results,team,steps,community,faqSec,closing,dialog);
+ return h('main',{className:'vf26 vfx'},hero,series,talk,paths,results,appSign,closing,dialog);
 }
 function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:HomePageV3,props);}
 
