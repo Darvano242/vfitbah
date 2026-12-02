@@ -1201,7 +1201,7 @@ function HomePageClassic(props){
    VFX_TALK: next "Your first 12 weeks" session. VFX_SERIES: newest first, {title,url,video?,poster?}. */
 var VFX_IDEA='Coached by a trainer who steps on stage himself.';
 var VFX_SHOW={value:'Dec 5',label:'Coach Darvano on stage, Men’s Physique'};
-var VFX_TALK={date:'Saturday, January 2, 2027',time:'10:00 AM',place:'Empire Fitness, Nassau, or join online'};
+var VFX_TALK={date:'January 2027, date announced soon',time:'45 minutes, on a Saturday',place:'Empire Fitness, Nassau, or join online'};
 var VFX_SERIES=[];
 var VFX_APP_START='https://vfitnow.app/start';
 function HomePageV3(props){
