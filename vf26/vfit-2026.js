@@ -1419,7 +1419,7 @@ function HomePageV3(props){
   h('p',null,'Come on your own. We will help match you with a suitable group and schedule.'),
   h('p',{className:'vfh-note'},'Gym membership is separate. Your coach confirms availability and explains package terms before you pay. Sessions are 60 minutes; packages expire 45 days after purchase, with paused time added back; sessions cancelled with less than 24 hours notice may be forfeited.'));
 
- return h('main',{className:'vf26 vfx'},hero,series,talk,paths,results,appSign,closing,dialog);
+ return h('main',{className:'vf26 vfx'},hero,series,paths,results,appSign,closing,dialog);
 }
 function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:HomePageV3,props);}
 
