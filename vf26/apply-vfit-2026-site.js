@@ -9,7 +9,7 @@ const here=__dirname;
 const site=path.join(root,'site');
 const indexPath=path.join(site,'index.html');
 const MARK='VFIT_2026_SITE_LAYER';
-const VERSION=require('crypto').createHash('md5').update(fs.readFileSync(path.join(here,'vfit-2026.js'))).update(fs.readFileSync(path.join(here,'vfit-2026.css'))).digest('hex').slice(0,10);
+const VERSION=require('crypto').createHash('md5').update(fs.readFileSync(path.join(here,'vfit-2026.js'))).update(fs.readFileSync(path.join(here,'vfit-2026.css'))).update(fs.readFileSync(path.join(here,'vfit-bse.css'))).digest('hex').slice(0,10);
 
 let html=fs.readFileSync(indexPath,'utf8');
 if(html.includes(MARK)){console.log('VFIT 2026 layer already applied');process.exit(0);}
@@ -123,7 +123,7 @@ const fontHref='https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@6
 const head=`
     <!-- ${MARK} -->
     <link rel="stylesheet" href="${fontHref}">
-    <script>(function(){var r=document.documentElement;r.setAttribute('data-vf26','1');try{r.setAttribute('data-vf-theme',localStorage.getItem('vfitness-theme')==='light'?'light':'dark');}catch(e){r.setAttribute('data-vf-theme','dark');}})();</script>
+    <script>(function(){var r=document.documentElement;r.setAttribute('data-vf26','1');try{var t=localStorage.getItem('vfitness-theme');if(t!=='dark'&&t!=='light'){t='light';localStorage.setItem('vfitness-theme',t);}r.setAttribute('data-vf-theme',t);}catch(e){r.setAttribute('data-vf-theme','light');}})();</script>
     <link rel="stylesheet" href="/vf26/vfit-2026.css?v=${VERSION}" data-vf26-css>
     <link rel="icon" type="image/png" href="/vf26/vfit-app-icon-180.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/vf26/vfit-app-icon-180.png">
@@ -135,7 +135,7 @@ html=html.slice(0,headClose)+head+html.slice(headClose);
 // The design layer must win over style blocks that sit later in the body, so it is linked again at the very end.
 const bodyClose=html.lastIndexOf('</body>');
 if(bodyClose<0)throw new Error('No </body>');
-html=html.slice(0,bodyClose)+`<link rel="stylesheet" href="/vf26/vfit-2026.css?v=${VERSION}" data-vf26-css-late>\n`+html.slice(bodyClose);
+html=html.slice(0,bodyClose)+`<link rel="stylesheet" href="/vf26/vfit-2026.css?v=${VERSION}" data-vf26-css-late>\n<link rel="stylesheet" href="/vf26/vfit-bse.css?v=${VERSION}" data-vf26-bse>\n`+html.slice(bodyClose);
 
 // Components must be defined before the main application script renders.
 const anchor='<script src="/vfp-programs.js';
