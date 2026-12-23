@@ -265,6 +265,8 @@ function Navigation(props){
  React.useEffect(function(){root.setAttribute('data-vf-theme',theme==='light'?'light':'dark');try{document.querySelector('meta[name="theme-color"]')&&document.querySelector('meta[name="theme-color"]').setAttribute('content',theme==='light'?'#f2f5f9':'#0c0c0d');}catch(e){}},[theme]);
  React.useEffect(function(){try{document.body.classList.toggle('vf26-member',!!(user&&!isAdmin));}catch(e){}},[user,isAdmin]);
  React.useEffect(function(){setOpen(false);},[currentPage]);
+ React.useEffect(function(){window.__vfb2Auth={user:user,isAdmin:isAdmin};try{window.dispatchEvent(new Event('vfb2:auth'));}catch(e){}},[user,isAdmin]);
+ React.useEffect(function(){try{var b=document.body;b.classList.add('vfb2-on');b.classList.toggle('vfb2-home',currentPage==='home');}catch(e){}},[currentPage]);
  /* Signed in routing guard: admins and trainers belong on the admin page, and a signed in person never stays on login or signup. */
  React.useEffect(function(){try{document.body.classList.toggle('vf26-app-page',currentPage==='dashboard'||currentPage==='admin');}catch(e){}},[currentPage]);
  React.useEffect(function(){var appOnly={meals:1,workoutprograms:1,library:1,saved:1,aichat:1,community:1,sleep:1,progress:1,search:1};if(appOnly[currentPage]){try{setCurrentPage(user?'dashboard':'home');}catch(e){}}if(currentPage==='locations'){try{setCurrentPage('contact');}catch(e){}}},[currentPage,!!user]);
@@ -305,9 +307,10 @@ function Navigation(props){
   h('a',{className:'vf26-skip',href:'#main',onClick:function(e){var m=document.querySelector('main');if(!m)return;e.preventDefault();m.setAttribute('tabindex','-1');m.focus();try{m.scrollIntoView();}catch(x){}}},'Skip to main content'),
   h(AuthPrompt,{setCurrentPage:setCurrentPage}),
   h('header',{className:'vf26 vf26-header'},h('div',{className:'vf26-wrap vf26-header-in'},
-   navA('home',nav('home'),{className:'vf26-brand','aria-label':'VFitness home'},[h('span',{key:'t',className:'vf26-brand-tile'},h('img',{src:'/vf26/vfit-app-icon.webp',alt:'',width:40,height:40})),h('span',{key:'w',className:'vf26-brand-word'},'VFITNESS')]),
+   navA('home',nav('home'),{className:'vf26-brand','aria-label':'VFitness home'},h(VfbWordmark,null)),
    seg,right)),
-  sheet);
+  sheet,
+  h(VfbShell,{user:user,isAdmin:isAdmin,currentPage:currentPage,setCurrentPage:setCurrentPage,theme:theme,toggleTheme:toggleTheme}));
 }
 
 /* ================= HOMEPAGE ================= */
@@ -1598,26 +1601,191 @@ function HomePageBSE(props){
 
  return h('main',{className:'vf26 vfb'},hero,facts,tiles,carousel,app,steps,coaches,faqSec,closing);
 }
-function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:window.VF_HOME_V3?HomePageV3:HomePageBSE,props);}
+
+/* ================= BSE TEMPLATE V2 (Dec 23 2026, D: "redesign vfitbah.com like the BSE website template") =================
+   The same anatomy as bsemarketplace.com today, in VFITNESS blue and white: a photo hero with rounded bottom corners
+   (place pill, sign in, eyebrow, two-tone title, one input bar), photo row cards, a line-icon service grid, the
+   3D carousel, disclosure cards, an editorial photo card with a checklist, a plain centred footer, a floating bottom
+   dock on phones and a left rail on desktop. Styles: vfit-bse2.css. */
+Object.assign(VFB_ICON,{
+ home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+ chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.3A8.4 8.4 0 1 1 21 11.5Z"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+ tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+ award:'<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"/>',
+ cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+ trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+ building:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>'
+});
+function VfbWordmark(p){return h('span',{className:'vfb2-wordmark'+(p&&p.className?' '+p.className:'')},
+ h('img',{className:'vfb2-wm-light',src:'/vf26/vfitness-wordmark.png',alt:'VFITNESS',width:315,height:120}),
+ h('img',{className:'vfb2-wm-dark',src:'/vf26/vfitness-wordmark-dark.png',alt:'',width:315,height:120,'aria-hidden':'true'}));}
+
+/* One page shell for every public page: dock on phones, rail on desktop. Hidden on the portal and the business dashboard. */
+var VFB2_TABS=[['home','Home','home'],['pricing','Services','dumbbell'],['results','Results','trend']];
+var VFB2_RAIL=[['home','Home','home'],['pricing','Services','dumbbell'],['trainers','Team','users'],['results','Results','trend'],['about','Company','building'],['contact','Contact','chat']];
+function VfbShell(p){
+ var user=p.user,isAdmin=p.isAdmin,cur=p.currentPage,setCurrentPage=p.setCurrentPage;
+ var acct=user?(isAdmin?'admin':'dashboard'):'login';
+ var acctOn=cur==='login'||cur==='signup'||cur==='dashboard'||cur==='admin';
+ function link(page,label,ic,cls,on){return navA(page,go(setCurrentPage,page),{key:page+label,className:cls+(on?' is-active':''),'aria-current':on?'page':undefined},h(React.Fragment,null,vfbIcon(ic,22),h('span',null,label)));}
+ var dock=h('nav',{className:'vfb2-dock','aria-label':'Main'},
+  VFB2_TABS.map(function(t){return link(t[0],t[1],t[2],'vfb2-dock-link',cur===t[0]);}),
+  link(acct,user?'Account':'Sign in','user','vfb2-dock-link',acctOn));
+ var rail=h('aside',{className:'vfb2-rail','aria-label':'Site'},
+  navA('home',go(setCurrentPage,'home'),{className:'vfb2-rail-brand','aria-label':'VFITNESS home'},h(React.Fragment,null,h(VfbWordmark,null),h('small',null,'Train Smart. Train Elite.'))),
+  h('nav',{className:'vfb2-rail-nav','aria-label':'Primary'},VFB2_RAIL.map(function(t){return link(t[0],t[1],t[2],'vfb2-rail-link',cur===t[0]);})),
+  h('div',{className:'vfb2-rail-sep'}),
+  h('button',{type:'button',className:'vfb-btn vfb-btn-primary vfb2-rail-cta',onClick:lead(setCurrentPage,{})},'Free consultation'),
+  link(acct,user?(isAdmin?'Business dashboard':'Client portal'):'Client sign in','user','vfb2-rail-link',acctOn),
+  h('button',{type:'button',className:'vfb2-rail-link',onClick:p.toggleTheme},vfbIcon(p.theme==='dark'?'sun':'moon',22),h('span',null,p.theme==='dark'?'Light mode':'Dark mode')),
+  h('p',{className:'vfb2-rail-foot'},'Coaching in Nassau.',h('br'),'Online across The Bahamas.'));
+ return h(React.Fragment,null,rail,dock);
+}
+
+var VFB2_GRID=[
+ ['users','Semi private',function(s){return lead(s,{vf_lead_type:'Semi private'});}],
+ ['user','1 on 1',function(s){return lead(s,{vf_lead_type:'1 on 1'});}],
+ ['star','Online coaching',function(s){return function(){go(s,'pricing')();setTimeout(scrollToId('vf26-remote'),400);};}],
+ ['phone','VFIT app',null,VFX_APP_START],
+ ['trend','Client results',function(s){return go(s,'results');}],
+ ['award','Our coaches',function(s){return go(s,'trainers');}],
+ ['cal','Events',function(s){return go(s,'pinkbeachburn');}],
+ ['tag','Prices',function(s){return go(s,'pricing');}],
+ ['chat','Contact',function(s){return go(s,'contact');}]];
+
+function VfbDisclosure(p){
+ return h('details',{className:'vfb2-disc'},
+  h('summary',null,h('span',{className:'vfb2-disc-t'},h('b',null,p.title),h('small',null,p.sub)),svgEl('<path d="m6 9 6 6 6-6"/>',{width:20,height:20,className:'vfb2-disc-chev'})),
+  h('div',{className:'vfb2-disc-body'},p.children));
+}
+
+function HomePageBSE2(props){
+ var setCurrentPage=props.setCurrentPage;
+ var as=React.useState(window.__vfb2Auth||{}),au=as[0],setAu=as[1];var user=au.user,isAdmin=au.isAdmin;
+ React.useEffect(function(){function on(){setAu(window.__vfb2Auth||{});}window.addEventListener('vfb2:auth',on);on();return function(){window.removeEventListener('vfb2:auth',on);};},[]);
+ React.useEffect(function(){try{window.scrollTo(0,0);}catch(e){}},[]);
+ var gs=React.useState(''),goal=gs[0],setGoal=gs[1];
+ var gal=useGallery();var photos=(gal||[]).filter(function(x){return x.imageUrl;}).slice(0,3);
+ var consult=lead(setCurrentPage,{vf_lead_type:'Semi private'});
+ function pricing(id){return function(){go(setCurrentPage,'pricing')();setTimeout(scrollToId(id),400);};}
+ function appLink(path){return function(){vfTrack('vfit_app_link_clicked',{path:path});};}
+ var semi=PKG.semi,top=semi[semi.length-1];
+ var faq=[];try{faq=((typeof VF_FAQ!=='undefined'&&VF_FAQ)||[]).slice(0,5);}catch(e){}
+ var idea=String(VFX_IDEA),cut=idea.indexOf(' who ');
+ var t1=cut>0?idea.slice(0,cut):idea,t2=cut>0?idea.slice(cut+1):'';
+ function submitGoal(e){e.preventDefault();var g=goal.trim();vfTrack('home_goal_entered',{filled:!!g});lead(setCurrentPage,g?{vf_lead_goal:g,vf_lead_type:'Semi private'}:{vf_lead_type:'Semi private'})();}
+
+ var hero=h('header',{className:'vfb2-hero'},
+  h('img',{className:'vfb2-hero-img',src:'/vf26/pbb26-1-group-sm.webp',srcSet:'/vf26/pbb26-1-group-sm.webp 720w, /vf26/pbb26-1-group.webp 1600w',sizes:'(min-width:1024px) 1100px, 100vw',alt:'VFITNESS clients and coaches in pink under the VFITNESS tent at the PINK Beach Burn, Goodman’s Bay',width:1600,height:1200,loading:'eager',decoding:'async',fetchpriority:'high'}),
+  h('div',{className:'vfb2-hero-in'},
+   h('div',{className:'vfb2-hero-top'},
+    h('span',{className:'vfb2-place'},vfbIcon('pin',16),h('i',{'aria-hidden':'true'}),'Nassau, The Bahamas'),
+    navA(user?(isAdmin?'admin':'dashboard'):'login',go(setCurrentPage,user?(isAdmin?'admin':'dashboard'):'login'),{className:'vfb2-signin'},user?(isAdmin?'Dashboard':'Client portal'):'Sign in')),
+   h('p',{className:'vfb2-eye'},'Train Smart. Train Elite.'),
+   h('h1',{className:'vfb2-h1'},t1,t2?h('span',null,' '+t2):null),
+   h('p',{className:'vfb2-lead'},'Semi private coaching in Nassau and online training in the VFIT app.'),
+   h('form',{className:'vfb2-ask',onSubmit:submitGoal,role:'search','aria-label':'Tell us your goal'},
+    h('label',{className:'sr-only',htmlFor:'vfb2-goal'},'What do you want to work on?'),
+    h('input',{id:'vfb2-goal',type:'text',value:goal,onChange:function(e){setGoal(e.target.value);},placeholder:'What do you want to work on?',autoComplete:'off',enterKeyHint:'go'}),
+    h('button',{type:'submit','aria-label':'Book a free consult'},vfbIcon('arrow',20)))));
+
+ var rows=h('section',{className:'vfb2-sec','aria-labelledby':'vfb2-start-h'},
+  h('h2',{id:'vfb2-start-h',className:'vfb2-h2'},'Your goal deserves a plan.'),
+  h('p',{className:'vfb2-sub'},'Getting started should be simple.'),
+  h('div',{className:'vfb2-rows'},
+   h('button',{type:'button',className:'vfb2-row',onClick:consult},
+    h('img',{src:'/vf26/team-four-2026-sm.webp',alt:'',loading:'lazy',decoding:'async'}),
+    h('span',{className:'vfb2-row-t'},h('b',null,'Book a free consult'),h('small',null,'A coach plans it with you.')),icon('right',18,{className:'vfb2-chev'})),
+   h('a',{className:'vfb2-row',href:VFX_APP_START,target:'_blank',rel:'noopener noreferrer',onClick:appLink('home_rows')},
+    h('img',{src:'/vf26/wt-3-train.webp',alt:'',loading:'lazy',decoding:'async',className:'is-screen'}),
+    h('span',{className:'vfb2-row-t'},h('b',null,'Start on the VFIT app'),h('small',null,'Train anywhere. 7 days free.')),icon('right',18,{className:'vfb2-chev'}))));
+
+ var grid=h('section',{className:'vfb2-sec','aria-labelledby':'vfb2-grid-h'},
+  h('h2',{id:'vfb2-grid-h',className:'vfb2-h2'},'Whatever your goal, start here.'),
+  h('div',{className:'vfb2-grid'},VFB2_GRID.map(function(g){var inner=h(React.Fragment,null,vfbIcon(g[0],26),h('span',null,g[1]));
+   return g[3]?h('a',{key:g[1],className:'vfb2-gi',href:g[3],target:'_blank',rel:'noopener noreferrer',onClick:appLink('home_grid')},inner):h('button',{key:g[1],type:'button',className:'vfb2-gi',onClick:g[2](setCurrentPage)},inner);})),
+  navA('pricing',go(setCurrentPage,'pricing'),{className:'vfb2-more'},h(React.Fragment,null,'View all services and prices',icon('right',15))));
+
+ var CARDS=[
+  {title:'Semi private coaching',sub:'Train in Nassau',trust:'VFITNESS coaches since 2018',
+   photos:[{src:'/vf26/empire-fitness.webp',alt:'The entrance of Empire Fitness in Nassau'},{src:'/vf26/pbb26-13-kettlebell-sm.webp',alt:''},{src:'/vf26/pbb26-3-leading-sm.webp',alt:''}],
+   lines:[['pin','At a gym location convenient to you'],['clock','60 minute sessions, about 3 hours a week']],
+   price:'$'+top.price,unit:top.sessions+' sessions, per person',note:'Gym membership is separate. Packages expire 45 days after purchase.',action:'See packages',onClick:pricing('vf26-packages')},
+  {title:'VFIT app',sub:'Train anywhere',trust:'Built by VFITNESS',
+   photos:[{src:'/vf26/wt-3-train.webp',alt:'VFIT app training screen',fit:'contain'},{src:'/vf26/wt-4-eat.webp',alt:'',fit:'contain'},{src:'/vf26/wt-5-progress.webp',alt:'',fit:'contain'}],
+   lines:[['phone','Use it in your browser at vfitnow.app'],['clock','30 to 45 minutes a day']],
+   price:'$19.99',unit:'a month',note:'7 days free. Included with every in person package.',action:'Start free',href:VFX_APP_START,onClick:appLink('home_carousel')},
+  {title:'Elite Online Coaching',sub:'A coach, online',trust:'20 clients per coach at most',
+   photos:[{src:'/vf26/darvano-andrews.webp',alt:'Coach Darvano Andrews',pos:'50% 25%'},{src:'/vf26/wt-2-plan.webp',alt:'',fit:'contain'}],
+   lines:[['cal','Weekly video call and a Monday review'],['clock','Messages answered within 24 hours on weekdays']],
+   price:'$197',unit:'a month',action:'See what’s included',onClick:pricing('vf26-remote')},
+  {title:'Community events',sub:'Train together',trust:'Free and open to everyone',
+   photos:[{src:'/vf26/pbb26-23-crowd-sm.webp',alt:'PINK Beach Burn community bootcamp in Nassau'},{src:'/vf26/pbb26-5-circuit-sm.webp',alt:''},{src:'/vf26/pbb26-24-finale-sm.webp',alt:''}],
+   lines:[['pin','PINK Beach Burn, Goodman’s Bay'],['users','Every fitness level welcome']],
+   price:'',unit:'Free to join',action:'Read the story',onClick:go(setCurrentPage,'pinkbeachburn')}];
+ if(photos.length)CARDS.splice(1,0,{title:'Client results',sub:'Progress you can see',trust:'Published with permission',
+   photos:photos.map(function(x,i){return {src:x.imageUrl,alt:i===0?'VFITNESS client progress photo':''};}),
+   lines:[['trend','Real VFITNESS clients'],['check','Results vary with consistency and nutrition']],
+   price:'',unit:'Real clients, real plans',action:'All client results',onClick:go(setCurrentPage,'results')});
+ var carousel=h('section',{className:'vfb2-sec','aria-labelledby':'vfb2-car-h'},
+  h('div',{className:'vfb2-head'},h('h2',{id:'vfb2-car-h',className:'vfb2-h2'},'Inside VFITNESS'),
+   navA('pricing',go(setCurrentPage,'pricing'),{className:'vfb2-more'},h(React.Fragment,null,'Browse all',icon('right',15)))),
+  h(VfbCarousel,{cards:CARDS,label:'Inside VFITNESS'}));
+
+ var HOW=[['Tell us your goal','Four short steps: your goal, how you want to train, your contact details and when you can train.'],['A coach contacts you','A VFITNESS coach reviews your answers and confirms a consultation time.'],['Start training','Your coach confirms your plan and group time before you pay. Sessions and invoices live in your client portal.']];
+ var discs=h('section',{className:'vfb2-sec vfb2-discs','aria-label':'More about VFITNESS'},
+  h(VfbDisclosure,{title:'How VFITNESS works',sub:'From your goal to your first session'},
+   h('ol',{className:'vfb2-steps'},HOW.map(function(s,i){return h('li',{key:s[0]},h('span',{className:'vfb2-step-n','aria-hidden':'true'},i+1),h('span',null,h('b',null,s[0]),h('small',null,s[1])));})),
+   h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:consult},'Book a free consult')),
+  h(VfbDisclosure,{title:'Your coaches',sub:'Four coaches, one written plan'},
+   h('ul',{className:'vfb2-people'},COACHES.map(function(c){return h('li',{key:c.name},
+    navA('trainers',go(setCurrentPage,'trainers'),{className:'vfb2-person'},h(React.Fragment,null,
+     c.first==='Darvano'?h('img',{className:'vfb2-avatar',src:'/vf26/darvano-andrews.webp',alt:'',width:40,height:40,loading:'lazy'}):h('span',{className:'vfb2-avatar','aria-hidden':'true'},c.first.charAt(0)),
+     h('span',null,h('b',null,c.name),h('small',null,c.role)),icon('right',16,{className:'vfb2-chev'}))));}))),
+  faq.length?h(VfbDisclosure,{title:'Questions',sub:'Gym membership, trainers, online coaching'},
+   faq.map(function(q,i){return h('div',{key:i,className:'vfb2-qa'},h('b',null,q[0]),h('p',null,q[1]));}),
+   navA('contact',go(setCurrentPage,'contact'),{className:'vfb2-more'},h(React.Fragment,null,'Ask us something else',icon('right',15)))):null);
+
+ var feature=h('section',{className:'vfb2-feature','aria-labelledby':'vfb2-feat-h'},
+  h('img',{className:'vfb2-feature-img',src:'/vf26/team-four-2026-sm.webp',srcSet:'/vf26/team-four-2026-sm.webp 720w, /vf26/team-four-2026.webp 1600w',sizes:'(min-width:1024px) 1100px, 100vw',alt:'The four VFITNESS coaches together',loading:'lazy',decoding:'async'}),
+  h('div',{className:'vfb2-feature-in'},
+   h('p',{className:'vfb2-over'},'Coaching in Nassau since 2018'),
+   h('h2',{id:'vfb2-feat-h',className:'vfb2-h2b'},'You bring a few hours a week.',h('span',null,' We bring the plan.')),
+   h('p',{className:'vfb2-p'},'Small groups, a written plan and a coach who checks your progress. Train at a gym location convenient to you, with up to four clients in a session.'),
+   h('ul',{className:'vfb2-checks'},['2,000+ clients served since 2018','Up to 4 clients in a 60 minute session','Every session logged in your client portal'].map(function(x){return h('li',{key:x},h('span',{className:'vfb2-tick'},icon('check',14)),x);})),
+   h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:consult},'Book a free consult',icon('right',16)),
+   h('p',{className:'vfb2-tag'},'Train Smart. Train Elite.')));
+
+ var app=h('section',{className:'vfb2-feature vfb2-feature-app','aria-labelledby':'vfb2-app-h'},
+  h('img',{className:'vfb2-feature-img is-chart',src:'/vf26/prep-weight-chart-2026.jpg',alt:'VFIT app weight trend chart from Coach Darvano’s show prep, November 2026',width:795,height:900,loading:'lazy',decoding:'async'}),
+  h('div',{className:'vfb2-feature-in'},
+   h('p',{className:'vfb2-over'},'VFIT by VFITNESS'),
+   h('h2',{id:'vfb2-app-h',className:'vfb2-h2b'},'One bad weigh-in',h('span',null,' won’t fool you.')),
+   h('p',{className:'vfb2-p'},'This is Coach Darvano’s own show prep in the VFIT app. The 7-day average shows the real trend, so a bad morning never knocks you off the plan.'),
+   h('ul',{className:'vfb2-checks'},['Guided workouts with every set logged','Food logged against your calorie and protein targets','Weigh-in trend, measurements and photos'].map(function(x){return h('li',{key:x},h('span',{className:'vfb2-tick'},icon('check',14)),x);})),
+   h('a',{className:'vfb-btn vfb-btn-primary',href:VFX_APP_START,target:'_blank',rel:'noopener noreferrer',onClick:appLink('home_app')},'Create your free account',icon('right',16)),
+   h('p',{className:'vfb2-tag'},'7 days free at vfitnow.app. The app is separate from the client portal on this website.')));
+
+ return h('main',{className:'vf26 vfb vfb2',id:'main'},hero,h('div',{className:'vfb2-body'},rows,grid,carousel,discs,feature,app));
+}
+function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:window.VF_HOME_V3?HomePageV3:window.VF_HOME_BSE1?HomePageBSE:HomePageBSE2,props);}
 
 /* ================= FOOTER ================= */
 function Footer(props){
  var setCurrentPage=props.setCurrentPage||function(){};
  function b(label,page){return ROUTES[page]?navA(page,go(setCurrentPage,page),{key:label},label):h('button',{key:label,onClick:go(setCurrentPage,page)},label);}
- return h('footer',{className:'vf26 vf26-footer'},h('div',{className:'vf26-wrap'},
-  h('div',{className:'vf26-foot-grid'},
-   h('div',null,
-    h('button',{className:'vf26-brand',onClick:go(setCurrentPage,'home'),style:{padding:0}},h('span',{className:'vf26-brand-tile'},h('img',{src:'/vf26/vfit-app-icon.webp',alt:'',width:40,height:40})),h('span',{className:'vf26-brand-word'},'VFITNESS')),
-    h('p',{className:'vf26-muted',style:{margin:'1rem 0 0',fontSize:'.9rem',lineHeight:1.6,maxWidth:'22rem'}},'VFITNESS Training Services. Personal training in Nassau and online coaching through the VFIT app since 2018.'),
-    h('div',{className:'vf26-socials'},
+ return h('footer',{className:'vf26 vfb2-footer'},
+  h('nav',{className:'vfb2-foot-links','aria-label':'Footer'},b('About','about'),b('Team','trainers'),b('Results','results'),b('Services','pricing'),b('Contact','contact'),h('a',{href:VF_APP_URL,target:'_blank',rel:'noopener noreferrer'},'VFIT app')),
+  h('nav',{className:'vfb2-foot-links is-small','aria-label':'Legal'},b('Privacy','privacy'),b('Terms','terms'),b('Refunds and cancellations','refund')),
+    h('div',{className:'vfb2-socials'},
      h('a',{href:'https://www.instagram.com/xvfitnessx',target:'_blank',rel:'noopener noreferrer','aria-label':'Instagram'},icon('instagram',17)),
      h('a',{href:'https://www.facebook.com/xvfitnessx',target:'_blank',rel:'noopener noreferrer','aria-label':'Facebook'},icon('facebook',17)),
-     h('a',{href:'https://www.tiktok.com/@xvfitnessx',target:'_blank',rel:'noopener noreferrer','aria-label':'TikTok'},icon('tiktok',17)))),
-   h('div',null,h('h2',{className:'vf26-foot-h'},'Company'),b('About','about'),b('Team','trainers'),b('Results','results'),b('Contact','contact')),
-   h('div',null,h('h2',{className:'vf26-foot-h'},'Clients'),b('Get started','starthere'),b('Services and pricing','pricing'),b('Client portal','login'),h('a',{href:VF_APP_URL,target:'_blank',rel:'noopener noreferrer'},'VFIT app')),
-   h('div',null,h('h2',{className:'vf26-foot-h'},'Legal'),b('Privacy Policy','privacy'),b('Terms of Service','terms'),b('Refunds and Cancellations','refund'))),
-  h('p',{className:'vf26-foot-licence'},icon('shield',15),'Licensed business in The Bahamas. Business Licence No. '+VF_LICENCE.no+', issued under the '+VF_LICENCE.act+', valid through '+VF_LICENCE.until+'.'),
-  h('div',{className:'vf26-foot-base'},h('span',null,'© '+new Date().getFullYear()+' VFITNESS Training Services. Nassau, The Bahamas.'),h('span',null,h('a',{href:'mailto:'+VF_EMAIL},VF_EMAIL),' · ',h('a',{href:VF_TEL},VF_PHONE)))));
+     h('a',{href:'https://www.tiktok.com/@xvfitnessx',target:'_blank',rel:'noopener noreferrer','aria-label':'TikTok'},icon('tiktok',17))),
+  h('p',{className:'vfb2-foot-licence'},'Licensed business in The Bahamas. Business Licence No. '+VF_LICENCE.no+', valid through '+VF_LICENCE.until+'.'),
+  h('p',{className:'vfb2-foot-base'},'© '+new Date().getFullYear()+' VFITNESS Training Services • Nassau, The Bahamas',h('br'),h('a',{href:'mailto:'+VF_EMAIL},VF_EMAIL),' · ',h('a',{href:VF_TEL},VF_PHONE)));
 }
 
 /* ================= SHARED PAGE PARTS ================= */
