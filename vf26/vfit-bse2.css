@@ -222,6 +222,53 @@ html[data-vf-theme="dark"] .vfb2-ask button{background:#1A6FD1;color:#fff}
 .vfb2-foot-licence,.vfb2-foot-base{margin:8px auto 0;max-width:40rem;font-size:12.5px;line-height:1.6}
 .vfb2-foot-base a{color:var(--vfb2-mute) !important}
 
+/* ---------- Business cards, as on BSE's home page today (Dec 23 2026, D: "change it like how bse cards are") ---------- */
+.vfb-shops{margin-top:12px;color:var(--vfb2-ink)}
+.vfb-shop-track{position:relative;display:flex;align-items:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:4px max(10px,calc((100% - 410px)/2)) 16px}
+.vfb-shop-track::-webkit-scrollbar{display:none}
+.vfb-shop-slide{flex:0 0 min(94%,410px);min-width:0;padding:0 5px;box-sizing:border-box;scroll-snap-align:center;cursor:pointer}
+.vfb-shop{border-radius:var(--vfb2-r-card);border:1px solid var(--vfb2-line);background:var(--vfb2-card);overflow:hidden;transform:scale(.96);transform-origin:50% 30%;transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .28s;cursor:auto}
+.vfb-shop[data-active=true]{transform:none;box-shadow:0 6px 15px rgba(0,28,55,.07)}
+.vfb-shop-cover{position:relative;aspect-ratio:2.08;background:var(--vfb2-blue-soft);overflow:hidden}
+.vfb-shop-photo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.vfb-photo-off{display:block;background:var(--vfb2-blue-soft)}
+html[data-vf26] body .vfb-shop-next:not(#vfb2-x){position:absolute;right:6px;bottom:4px;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:24px !important;background:rgba(6,20,38,.74);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.vfb-shop-body{display:grid;gap:7px;padding:14px 16px 16px;font-size:14px;line-height:1.35}
+.vfb-shop-body p{margin:0}
+.vfb-shop-title{display:flex;align-items:center;gap:11px;margin-bottom:3px}
+.vfb2 .vfb-shop-title h3{margin:0 0 2px !important;font-size:18px !important;line-height:1.2 !important;font-weight:600 !important;letter-spacing:-.01em !important;color:var(--vfb2-ink)}
+.vfb-shop-title small{font-size:14px;color:var(--vfb2-mute)}
+.vfb-shop-logo{flex:none;width:46px;height:46px;border-radius:13px;object-fit:cover;box-shadow:0 1px 5px rgba(0,0,0,.07)}
+.vfb-shop-logo.is-icon{display:grid;place-items:center;background:var(--vfb2-blue-soft);color:var(--vfb2-blue-deep);box-shadow:none}
+.vfb-shop-trust{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--vfb2-blue-deep)}
+.vfb-shop-line{display:flex;align-items:flex-start;gap:6px;color:var(--vfb2-mute)}
+.vfb-shop-line svg,.vfb-shop-trust svg{flex:none}
+.vfb-shop-line svg{margin-top:2px}
+.vfb-shop-price strong{font-size:16px;font-weight:600}
+.vfb-shop-note{font-size:13px;color:var(--vfb2-mute)}
+.vfb-shop-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+html[data-vf26] body .vfb-shop-actions :is(a,button):not(#vfb2-x){flex:1 0 6rem;display:grid;place-items:center;min-height:44px;padding:0 12px;border:0;border-radius:24px !important;font-size:14px;font-weight:600;text-align:center;text-decoration:none !important;cursor:pointer;transition:transform .16s ease}
+html[data-vf26] body .vfb-shop-actions .is-soft:not(#vfb2-x){background:var(--vfb2-blue-soft);color:var(--vfb2-blue-deep) !important}
+html[data-vf26] body .vfb-shop-actions .is-main:not(#vfb2-x){background:var(--vfb2-blue);color:var(--vfb2-blue-ink) !important}
+.vfb-shop-actions :is(a,button):active{transform:scale(.975)}
+.vfb-shop-controls{display:flex;align-items:center;justify-content:center;gap:16px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--vfb2-mute)}
+html[data-vf26] body .vfb-shop-controls button:not(#vfb2-x){display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--vfb2-line);border-radius:50% !important;background:var(--vfb2-card);color:var(--vfb2-blue-deep);cursor:pointer}
+.vfb-shop-controls button:disabled{opacity:.42;cursor:default}
+.vfb-shops :focus-visible{outline:2px solid var(--vfb2-blue-deep);outline-offset:-3px}
+.vfb-shops.is-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.vfb-shops.is-grid:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.is-grid .vfb-shop{display:flex;flex-direction:column}
+.is-grid .vfb-shop-body{flex:1;display:flex;flex-direction:column}
+.is-grid .vfb-shop-actions{margin-top:auto;padding-top:6px}
+@media (prefers-reduced-motion:reduce){.vfb-shop{transition:none;transform:none}}
+
+/* Quick start rows: the picture keeps its box while it loads */
+.vfb2-row-pic{display:block;align-self:stretch;min-height:126px;overflow:hidden;background:var(--vfb2-blue-soft)}
+.vfb2-row-pic>*{display:block;width:100%;height:100%;min-height:126px}
+
+/* An older site-wide rule sets every nav to 100% wide, which pushed the dock off the right edge */
+html[data-vf26] body nav.vfb2-dock:not(#vfb2-x){width:auto !important;max-width:480px !important;margin:0 auto !important}
+
 /* ---------- Motion guard ---------- */
 @media (prefers-reduced-motion:reduce){.vfb2-row,.vfb2-gi,.vfb2-disc-chev,.vfb2-dock-link{transition:none !important}.vfb2-row:hover{transform:none}}
 

@@ -1202,7 +1202,7 @@ function HomePageClassic(props){
 /* Homepage marketing settings (Dec 2 2026). Edit these, then deploy.
    VFX_IDEA: the one-line big idea. VFX_SHOW: update with the result after Dec 5.
    VFX_TALK: next "Your first 12 weeks" session. VFX_SERIES: newest first, {title,url,video?,poster?}. */
-var VFX_IDEA='Coached by a trainer who steps on stage himself.';
+var VFX_IDEA='You’ve tried it alone. Try it with a coach.';
 var VFX_SHOW={value:'Dec 5',label:'Coach Darvano on stage, Men’s Physique'};
 var VFX_TALK={date:'January 2027, date announced soon',time:'45 minutes, on a Saturday',place:'Empire Fitness, Nassau, or join online'};
 var VFX_SERIES=[];
@@ -1608,6 +1608,7 @@ function HomePageBSE(props){
    3D carousel, disclosure cards, an editorial photo card with a checklist, a plain centred footer, a floating bottom
    dock on phones and a left rail on desktop. Styles: vfit-bse2.css. */
 Object.assign(VFB_ICON,{
+ images:'<rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 8v11a2 2 0 0 0 2 2h11"/><path d="m8 14 3.5-4 2.5 2.5 2-2 4 4"/>',
  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
  chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.3A8.4 8.4 0 1 1 21 11.5Z"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
@@ -1681,6 +1682,57 @@ function VfbBeforeAfter(p){
   h('input',{type:'range',min:0,max:100,step:1,value:Math.round(pos),className:'vfb2-ba-range','aria-label':'Compare before and after',onChange:function(e){setPos(+e.target.value);}}));
 }
 
+/* A photo that fails on a weak connection is asked for again twice (and once more when the phone is back online),
+   then replaced by a plain tint, so a broken-image mark never shows. */
+function VfbPhoto(p){
+ var ts=React.useState(0),tries=ts[0],setTries=ts[1];var fs=React.useState(false),failed=fs[0],setFailed=fs[1];var timer=React.useRef(null);
+ React.useEffect(function(){return function(){clearTimeout(timer.current);};},[]);
+ React.useEffect(function(){if(!failed)return;function again(){setFailed(false);setTries(function(t){return t+1;});}window.addEventListener('online',again);return function(){window.removeEventListener('online',again);};},[failed]);
+ function onError(){clearTimeout(timer.current);if(tries<2)timer.current=setTimeout(function(){setTries(tries+1);},tries?4000:1200);else setFailed(true);}
+ var own=/^\/(?!\/)/.test(p.src||'');var src=tries&&own?p.src+'?r='+tries:p.src;
+ if(failed)return h('span',{className:(p.className||'')+' vfb-photo-off','aria-hidden':'true'});
+ return h('img',{key:tries,src:src,srcSet:tries?undefined:p.srcSet,sizes:tries?undefined:p.sizes,alt:p.alt||'',className:p.className,style:p.style,loading:p.loading||'lazy',decoding:'async',draggable:false,onError:onError});
+}
+
+/* Business card as on BSE's home page today: wide cover with a photo counter, logo beside the name, trust line,
+   details, price, then a soft and a filled button. */
+function VfbShopCard(p){
+ var c=p.card;var is=React.useState(0),idx=is[0],setIdx=is[1];var n=c.photos.length,at=idx%n,ph=c.photos[at];
+ function act(a,cls){return a.href?h('a',{className:cls,href:a.href,target:'_blank',rel:'noopener noreferrer',onClick:a.onClick},a.label):h('button',{type:'button',className:cls,onClick:a.onClick},a.label);}
+ return h('article',{className:'vfb-shop','data-active':p.active},
+  h('div',{className:'vfb-shop-cover'},
+   h(VfbPhoto,{key:ph.src,src:ph.src,alt:ph.alt,className:'vfb-shop-photo',loading:p.near?'eager':'lazy',style:ph.pos?{objectPosition:ph.pos}:null}),
+   n>1?h('button',{type:'button',className:'vfb-shop-next','aria-label':'Next photo of '+c.title+', showing '+(at+1)+' of '+n,onClick:function(){setIdx((idx+1)%n);}},vfbIcon('images',16),(at+1)+' / '+n):null),
+  h('div',{className:'vfb-shop-body'},
+   h('div',{className:'vfb-shop-title'},
+    c.logo?h('img',{className:'vfb-shop-logo',src:c.logo,alt:'',width:46,height:46}):h('span',{className:'vfb-shop-logo is-icon','aria-hidden':'true'},vfbIcon(c.icon,23)),
+    h('div',null,h('h3',null,c.title),h('small',null,c.sub))),
+   h('p',{className:'vfb-shop-trust'},vfbIcon('shield',15),c.trust),
+   c.lines.map(function(l){return h('p',{key:l[1],className:'vfb-shop-line'},vfbIcon(l[0],15),h('span',null,l[1]));}),
+   h('p',{className:'vfb-shop-price'},h('strong',null,c.price||c.unit),c.price?' '+c.unit:null),
+   c.note?h('p',{className:'vfb-shop-note'},c.note):null,
+   h('div',{className:'vfb-shop-actions'},c.second?act(c.second,'is-soft'):null,act({label:c.action,href:c.href,onClick:c.onClick},'is-main'))));
+}
+/* Swipe row on phones with Previous, Next and a counter; a plain grid from 1024px, as on BSE. */
+function VfbShops(p){
+ var cards=p.cards,n=cards.length;var as=React.useState(0),active=as[0],setActive=as[1];var track=React.useRef(null),tick=React.useRef(0);
+ var ws=React.useState(window.innerWidth>=1024),wide=ws[0],setWide=ws[1];
+ React.useEffect(function(){function f(){setWide(window.innerWidth>=1024);}window.addEventListener('resize',f);return function(){window.removeEventListener('resize',f);cancelAnimationFrame(tick.current);};},[]);
+ function middle(s){return s.offsetLeft+s.offsetWidth/2;}
+ function onScroll(){cancelAnimationFrame(tick.current);tick.current=requestAnimationFrame(function(){var el=track.current;if(!el)return;var mid=el.scrollLeft+el.clientWidth/2,best=0,d=1e9;
+  Array.prototype.forEach.call(el.children,function(s,i){var x=Math.abs(middle(s)-mid);if(x<d){d=x;best=i;}});setActive(best);});}
+ function to(i){var el=track.current;if(!el||i<0||i>=n)return;el.scrollTo({left:middle(el.children[i])-el.clientWidth/2,behavior:reduceMotion?'auto':'smooth'});}
+ if(wide)return h('div',{className:'vfb-shops is-grid',role:'region','aria-label':p.label},cards.map(function(c){return h(VfbShopCard,{key:c.title,card:c,active:true});}));
+ return h('div',{className:'vfb-shops',role:'region','aria-roledescription':'carousel','aria-label':p.label,onKeyDown:function(e){if(e.altKey||e.metaKey||e.ctrlKey)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();to(active+(e.key==='ArrowRight'?1:-1));}}},
+  h('div',{className:'vfb-shop-track',ref:track,onScroll:onScroll},cards.map(function(c,i){var on=i===active;
+   return h('div',{key:c.title,className:'vfb-shop-slide',role:'group','aria-roledescription':'slide','aria-label':(i+1)+' of '+n,onClick:on?undefined:function(){to(i);}},
+    h('div',{inert:on?undefined:'','aria-hidden':!on},h(VfbShopCard,{card:c,active:on,near:Math.abs(i-active)<2})));})),
+  h('div',{className:'vfb-shop-controls'},
+   h('button',{type:'button','aria-label':'Previous card',disabled:!active,onClick:function(){to(active-1);}},svgEl('<path d="m15 18-6-6 6-6"/>',{width:20,height:20})),
+   h('span',{'aria-live':'polite','aria-atomic':'true'},h('span',{className:'sr-only'},cards[active].title+' '),(active+1)+' / '+n),
+   h('button',{type:'button','aria-label':'Next card',disabled:active>=n-1,onClick:function(){to(active+1);}},svgEl('<path d="m9 18 6-6-6-6"/>',{width:20,height:20}))));
+}
+
 function HomePageBSE2(props){
  var setCurrentPage=props.setCurrentPage;
  var as=React.useState(window.__vfb2Auth||{}),au=as[0],setAu=as[1];var user=au.user,isAdmin=au.isAdmin;
@@ -1693,8 +1745,8 @@ function HomePageBSE2(props){
  function appLink(path){return function(){vfTrack('vfit_app_link_clicked',{path:path});};}
  var semi=PKG.semi,top=semi[semi.length-1];
  var faq=[];try{faq=((typeof VF_FAQ!=='undefined'&&VF_FAQ)||[]).slice(0,5);}catch(e){}
- var idea=String(VFX_IDEA),cut=idea.indexOf(' who ');
- var t1=cut>0?idea.slice(0,cut):idea,t2=cut>0?idea.slice(cut+1):'';
+ var idea=String(VFX_IDEA),cut=idea.indexOf('. ');
+ var t1=cut>0?idea.slice(0,cut+1):idea,t2=cut>0?idea.slice(cut+2):'';
  function submitGoal(e){e.preventDefault();var g=goal.trim();vfTrack('home_goal_entered',{filled:!!g});lead(setCurrentPage,g?{vf_lead_goal:g,vf_lead_type:'Semi private'}:{vf_lead_type:'Semi private'})();}
 
  var hero=h('header',{className:'vfb2-hero'},
@@ -1716,10 +1768,10 @@ function HomePageBSE2(props){
   h('p',{className:'vfb2-sub'},'Getting started should be simple.'),
   h('div',{className:'vfb2-rows'},
    h('button',{type:'button',className:'vfb2-row',onClick:consult},
-    h('img',{src:'/vf26/team-four-2026-sm.webp',alt:'',loading:'lazy',decoding:'async'}),
+    h('span',{className:'vfb2-row-pic'},h(VfbPhoto,{src:'/vf26/team-four-2026-sm.webp',loading:'eager'})),
     h('span',{className:'vfb2-row-t'},h('b',null,'Book a free consult'),h('small',null,'A coach plans it with you.')),icon('right',18,{className:'vfb2-chev'})),
    h('a',{className:'vfb2-row',href:VFX_APP_START,target:'_blank',rel:'noopener noreferrer',onClick:appLink('home_rows')},
-    h('img',{src:'/vf26/wt-3-train.webp',alt:'',loading:'lazy',decoding:'async',className:'is-screen'}),
+    h('span',{className:'vfb2-row-pic'},h(VfbPhoto,{src:'/vf26/wt-3-train.webp',loading:'eager',className:'is-screen'})),
     h('span',{className:'vfb2-row-t'},h('b',null,'Start on the VFIT app'),h('small',null,'Train anywhere. 7 days free.')),icon('right',18,{className:'vfb2-chev'}))));
 
  var grid=h('section',{className:'vfb2-sec','aria-labelledby':'vfb2-grid-h'},
@@ -1729,30 +1781,32 @@ function HomePageBSE2(props){
   navA('pricing',go(setCurrentPage,'pricing'),{className:'vfb2-more'},h(React.Fragment,null,'View all services and prices',icon('right',15))));
 
  var CARDS=[
-  {title:'Semi private coaching',sub:'Train in Nassau',trust:'VFITNESS coaches since 2018',
+  {title:'Semi private coaching',icon:'users',sub:'Train in Nassau',trust:'VFITNESS coaches since 2018',
    photos:[{src:'/vf26/empire-fitness.webp',alt:'The entrance of Empire Fitness in Nassau'},{src:'/vf26/pbb26-13-kettlebell-sm.webp',alt:''},{src:'/vf26/pbb26-3-leading-sm.webp',alt:''}],
    lines:[['pin','At a gym location convenient to you'],['clock','60 minute sessions, about 3 hours a week']],
-   price:'$'+top.price,unit:top.sessions+' sessions, per person',note:'Gym membership is separate. Packages expire 45 days after purchase.',action:'See packages',onClick:pricing('vf26-packages')},
-  {title:'VFIT app',sub:'Train anywhere',trust:'Built by VFITNESS',
-   photos:[{src:'/vf26/wt-3-train.webp',alt:'VFIT app training screen',fit:'contain'},{src:'/vf26/wt-4-eat.webp',alt:'',fit:'contain'},{src:'/vf26/wt-5-progress.webp',alt:'',fit:'contain'}],
+   price:'$'+top.price,unit:top.sessions+' sessions, per person',note:'Gym membership is separate. Packages expire 45 days after purchase.',
+   second:{label:'See packages',onClick:pricing('vf26-packages')},action:'Free consult',onClick:consult},
+  {title:'VFIT app',logo:'/vf26/vfit-app-icon.webp',sub:'Train anywhere',trust:'Built by VFITNESS',
+   photos:[{src:'/vf26/wt-3-train.webp',alt:'VFIT app training screen',pos:'50% 0%'},{src:'/vf26/wt-4-eat.webp',alt:'',pos:'50% 3%'},{src:'/vf26/wt-5-progress.webp',alt:'',pos:'50% 2%'}],
    lines:[['phone','Use it in your browser at vfitnow.app'],['clock','30 to 45 minutes a day']],
-   price:'$19.99',unit:'a month',note:'7 days free. Included with every in person package.',action:'Start free',href:VFX_APP_START,onClick:appLink('home_carousel')},
-  {title:'Elite Online Coaching',sub:'A coach, online',trust:'20 clients per coach at most',
-   photos:[{src:'/vf26/darvano-andrews.webp',alt:'Coach Darvano Andrews',pos:'50% 25%'},{src:'/vf26/wt-2-plan.webp',alt:'',fit:'contain'}],
+   price:'$19.99',unit:'a month',note:'7 days free. Included with every in person package.',
+   second:{label:'All prices',onClick:go(setCurrentPage,'pricing')},action:'Start free',href:VFX_APP_START,onClick:appLink('home_carousel')},
+  {title:'Elite Online Coaching',icon:'star',sub:'A coach, online',trust:'20 clients per coach at most',
+   photos:[{src:'/vf26/darvano-andrews.webp',alt:'Coach Darvano Andrews',pos:'50% 0%'},{src:'/vf26/wt-2-plan.webp',alt:'',pos:'50% 0%'}],
    lines:[['cal','Weekly video call and a Monday review'],['clock','Messages answered within 24 hours on weekdays']],
    price:'$197',unit:'a month',action:'See what’s included',onClick:pricing('vf26-remote')},
-  {title:'Community events',sub:'Train together',trust:'Free and open to everyone',
+  {title:'Community events',icon:'cal',sub:'Train together',trust:'Free and open to everyone',
    photos:[{src:'/vf26/pbb26-23-crowd-sm.webp',alt:'PINK Beach Burn community bootcamp in Nassau'},{src:'/vf26/pbb26-5-circuit-sm.webp',alt:''},{src:'/vf26/pbb26-24-finale-sm.webp',alt:''}],
    lines:[['pin','PINK Beach Burn, Goodman’s Bay'],['users','Every fitness level welcome']],
    price:'',unit:'Free to join',action:'Read the story',onClick:go(setCurrentPage,'pinkbeachburn')}];
  if(photos.length)CARDS.splice(1,0,{title:'Client results',sub:'Progress you can see',trust:'Published with permission',
    photos:photos.map(function(x,i){return {src:x.imageUrl,alt:i===0?'VFITNESS client progress photo':''};}),
    lines:[['trend','Real VFITNESS clients'],['check','Results vary with consistency and nutrition']],
-   price:'',unit:'Real clients, real plans',action:'All client results',onClick:go(setCurrentPage,'results')});
+   icon:'trend',price:'',unit:'Real clients, real plans',action:'All client results',onClick:go(setCurrentPage,'results')});
  var carousel=h('section',{className:'vfb2-sec','aria-labelledby':'vfb2-car-h'},
   h('div',{className:'vfb2-head'},h('h2',{id:'vfb2-car-h',className:'vfb2-h2'},'Inside VFITNESS'),
    navA('pricing',go(setCurrentPage,'pricing'),{className:'vfb2-more'},h(React.Fragment,null,'Browse all',icon('right',15)))),
-  h(VfbCarousel,{cards:CARDS,label:'Inside VFITNESS'}));
+  h(VfbShops,{cards:CARDS,label:'Inside VFITNESS'}));
 
  var HOW=[['Tell us your goal','Four short steps: your goal, how you want to train, your contact details and when you can train.'],['A coach contacts you','A VFITNESS coach reviews your answers and confirms a consultation time.'],['Start training','Your coach confirms your plan and group time before you pay. Sessions and invoices live in your client portal.']];
  var discs=h('section',{className:'vfb2-sec vfb2-discs','aria-label':'More about VFITNESS'},
@@ -1769,7 +1823,7 @@ function HomePageBSE2(props){
    navA('contact',go(setCurrentPage,'contact'),{className:'vfb2-more'},h(React.Fragment,null,'Ask us something else',icon('right',15)))):null);
 
  var feature=h('section',{className:'vfb2-feature','aria-labelledby':'vfb2-feat-h'},
-  h('img',{className:'vfb2-feature-img',src:'/vf26/team-four-2026-sm.webp',srcSet:'/vf26/team-four-2026-sm.webp 720w, /vf26/team-four-2026.webp 1600w',sizes:'(min-width:1024px) 1100px, 100vw',alt:'The four VFITNESS coaches together',loading:'lazy',decoding:'async'}),
+  h(VfbPhoto,{className:'vfb2-feature-img',src:'/vf26/team-four-2026-sm.webp',srcSet:'/vf26/team-four-2026-sm.webp 720w, /vf26/team-four-2026.webp 1600w',sizes:'(min-width:1024px) 1100px, 100vw',alt:'The four VFITNESS coaches together',loading:'lazy',decoding:'async'}),
   h('div',{className:'vfb2-feature-in'},
    h('p',{className:'vfb2-over'},'Coaching in Nassau since 2018'),
    h('h2',{id:'vfb2-feat-h',className:'vfb2-h2b'},'You bring a few hours a week.',h('span',null,' We bring the plan.')),
