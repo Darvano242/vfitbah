@@ -68,8 +68,7 @@
     ],
     "localPatterns": [
       {
-        "pathname": "^/api/gallery-photo/.*$",
-        "search": ""
+        "pathname": "^/api/gallery-photo$"
       }
     ],
     "formats": [

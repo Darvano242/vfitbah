@@ -1669,7 +1669,7 @@ var VFB2_BA_ID='48JdcptNZOeb4OjfBBWd';
 function VfbBeforeAfter(p){
  var it=p.item;var ps=React.useState(50),pos=ps[0],setPos=ps[1];var box=React.useRef(null),drag=React.useRef(false);
  var ss=React.useState(''),src=ss[0],setSrc=ss[1];
- React.useEffect(function(){if(!it)return;var raw='/api/gallery-photo/'+encodeURIComponent(it.id);
+ React.useEffect(function(){if(!it)return;var raw='/api/gallery-photo?id='+encodeURIComponent(it.id);
   var w=(window.devicePixelRatio||1)*Math.min(window.innerWidth,560)>760?1080:640;
   var list=[it.imageUrl,'/_vercel/image?url='+encodeURIComponent(raw)+'&w='+w+'&q=70',raw].filter(Boolean),k=0,dead=false;
   if(it.imageUrl)list=[it.imageUrl];
@@ -1841,7 +1841,7 @@ function HomePageBSE2(props){
    h('p',{className:'vfb2-tag'},'Train Smart. Train Elite.')));
 
  /* 1 on 1 training with a before and after slider (D, Dec 23 2026). The photo is the client's own published Results
-    entry (side by side, before on the left). It is served on its own by /api/gallery-photo/<id> and resized to WebP by
+    entry (side by side, before on the left). It is served on its own by /api/gallery-photo?id=<id> and resized to WebP by
     Vercel, so it stays tied to that consented record but loads in a fraction of a second. */
  var ba={id:VFB2_BA_ID,description:'30 pounds lost in three and a half months of 1 on 1 training'};
  var app=h('section',{className:'vfb2-feature vfb2-feature-app','aria-labelledby':'vfb2-app-h'},
