@@ -1662,6 +1662,25 @@ function VfbDisclosure(p){
   h('div',{className:'vfb2-disc-body'},p.children));
 }
 
+/* Before and after slider. The gallery photo is one image, before on the left and after on the right with a thin white
+   gutter; each half is shown on its own layer and the after layer is uncovered by dragging, by tapping or with the arrow keys. */
+var VFB2_BA_ID='48JdcptNZOeb4OjfBBWd';
+function VfbBeforeAfter(p){
+ var it=p.item;var ps=React.useState(50),pos=ps[0],setPos=ps[1];var box=React.useRef(null),drag=React.useRef(false);
+ function at(x){var el=box.current;if(!el)return;var r=el.getBoundingClientRect();setPos(Math.max(0,Math.min(100,(x-r.left)/r.width*100)));}
+ if(!it)return h('div',{className:'vfb2-ba is-wait','aria-hidden':'true'});
+ var url='url("'+String(it.imageUrl).replace(/"/g,'%22')+'")';
+ return h('div',{ref:box,className:'vfb2-ba',
+   onPointerDown:function(e){drag.current=true;try{e.currentTarget.setPointerCapture(e.pointerId);}catch(x){}at(e.clientX);},
+   onPointerMove:function(e){if(drag.current)at(e.clientX);},
+   onPointerUp:function(){drag.current=false;},onPointerCancel:function(){drag.current=false;}},
+  h('div',{className:'vfb2-ba-layer is-after',style:{backgroundImage:url},role:'img','aria-label':'After: '+(it.description||'1 on 1 training result')}),
+  h('div',{className:'vfb2-ba-layer is-before',style:{backgroundImage:url,clipPath:'inset(0 '+(100-pos)+'% 0 0)'},role:'img','aria-label':'Before'}),
+  h('span',{className:'vfb2-ba-tag is-l'},'Before'),h('span',{className:'vfb2-ba-tag is-r'},'After'),
+  h('span',{className:'vfb2-ba-line',style:{left:pos+'%'},'aria-hidden':'true'},h('i',null,svgEl('<path d="m9 6-5 6 5 6M15 6l5 6-5 6"/>',{width:18,height:18}))),
+  h('input',{type:'range',min:0,max:100,step:1,value:Math.round(pos),className:'vfb2-ba-range','aria-label':'Compare before and after',onChange:function(e){setPos(+e.target.value);}}));
+}
+
 function HomePageBSE2(props){
  var setCurrentPage=props.setCurrentPage;
  var as=React.useState(window.__vfb2Auth||{}),au=as[0],setAu=as[1];var user=au.user,isAdmin=au.isAdmin;
@@ -1759,15 +1778,18 @@ function HomePageBSE2(props){
    h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:consult},'Book a free consult',icon('right',16)),
    h('p',{className:'vfb2-tag'},'Train Smart. Train Elite.')));
 
+ /* 1 on 1 training with a before and after slider (D, Dec 23 2026). The photo is the client's own published Results
+    entry (side by side, before on the left), read live from the gallery, so it stays tied to that consented record. */
+ var ba=(gal||[]).filter(function(x){return x.id===VFB2_BA_ID;})[0]||(gal||[]).filter(function(x){return /1\s*on\s*1|1on1/i.test(x.title||'');})[0]||null;
  var app=h('section',{className:'vfb2-feature vfb2-feature-app','aria-labelledby':'vfb2-app-h'},
-  h('img',{className:'vfb2-feature-img is-chart',src:'/vf26/prep-weight-chart-2026.jpg',alt:'VFIT app weight trend chart from Coach Darvano’s show prep, November 2026',width:795,height:900,loading:'lazy',decoding:'async'}),
+  h(VfbBeforeAfter,{item:ba}),
   h('div',{className:'vfb2-feature-in'},
-   h('p',{className:'vfb2-over'},'VFIT by VFITNESS'),
-   h('h2',{id:'vfb2-app-h',className:'vfb2-h2b'},'One bad weigh-in',h('span',null,' won’t fool you.')),
-   h('p',{className:'vfb2-p'},'This is Coach Darvano’s own show prep in the VFIT app. The 7-day average shows the real trend, so a bad morning never knocks you off the plan.'),
-   h('ul',{className:'vfb2-checks'},['Guided workouts with every set logged','Food logged against your calorie and protein targets','Weigh-in trend, measurements and photos'].map(function(x){return h('li',{key:x},h('span',{className:'vfb2-tick'},icon('check',14)),x);})),
-   h('a',{className:'vfb-btn vfb-btn-primary',href:VFX_APP_START,target:'_blank',rel:'noopener noreferrer',onClick:appLink('home_app')},'Create your free account',icon('right',16)),
-   h('p',{className:'vfb2-tag'},'7 days free at vfitnow.app. The app is separate from the client portal on this website.')));
+   h('p',{className:'vfb2-over'},'1 on 1 training'),
+   h('h2',{id:'vfb2-app-h',className:'vfb2-h2b'},'30 pounds down',h('span',null,' in three and a half months.')),
+   h('p',{className:'vfb2-p'},'A real VFITNESS client in 1 on 1 training. The midsection is smaller and smoother, the arms leaner and the glutes lifted into a curvier shape. Slide to compare.'),
+   h('ul',{className:'vfb2-checks'},['Personal sessions with your own coach, by request','A written plan built around your goal','Every session logged in your client portal'].map(function(x){return h('li',{key:x},h('span',{className:'vfb2-tick'},icon('check',14)),x);})),
+   h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:lead(setCurrentPage,{vf_lead_type:'1 on 1'})},'Ask about 1 on 1',icon('right',16)),
+   h('p',{className:'vfb2-tag'},'Shared with the client’s permission. Results vary with consistency and nutrition.')));
 
  return h('main',{className:'vf26 vfb vfb2',id:'main'},hero,h('div',{className:'vfb2-body'},rows,grid,carousel,discs,feature,app));
 }
