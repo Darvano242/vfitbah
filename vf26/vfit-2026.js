@@ -4019,6 +4019,7 @@ function VF26Tabs(p){
  React.useEffect(function(){try{var el=stripRef.current&&stripRef.current.querySelector('.on');if(el)el.scrollIntoView({block:'nearest',inline:'center',behavior:reduceMotion?'auto':'smooth'});}catch(e){}},[active]);
  function pick(id){return function(){p.onChange&&p.onChange(id);try{var g=document.querySelector('.vf26-ws-grid');if(g&&g.getBoundingClientRect().top<0)window.scrollTo({top:0,behavior:reduceMotion?'auto':'smooth'});}catch(e){}};}
  var u=p.user||{};
+ if(admin)return h(VfbAdminNav,{items:items,active:active,pick:pick,user:u});
  return h(React.Fragment,null,
   h('aside',{className:'vf26-rail','aria-label':admin?'Business management':'Client portal'},
    h('div',{className:'vf26-rail-card'},
@@ -4031,6 +4032,45 @@ function VF26Tabs(p){
       h('button',{type:'button',className:'vf26-rail-item'+(on?' on':''),'aria-current':on?'page':undefined,onClick:pick(t.id)},LIco(t.icon,16),h('span',null,t.label),on?h('i',{className:'dot'}):null));})))),
   h('nav',{className:'vf26-tabstrip','aria-label':admin?'Business management sections':'Client portal sections',ref:stripRef},items.map(function(t){var on=t.id===active;
    return h('button',{key:t.id,type:'button','aria-current':on?'page':undefined,className:on?'on':'',onClick:pick(t.id)},LIco(t.icon,15),t.label);})));
+}
+
+/* Business management on the BSE Command Center layout (D, Dec 23 2026: "a BSE layout for the admin level too").
+   Desktop: a flat grouped rail. Phones: a floating dock with the four most used sections and More, which opens every
+   section in groups. The automation alerts card shows on Today only (body[data-vf-admin-tab]). */
+var VFB_ADMIN_GROUPS=[
+ ['',['today']],
+ ['Clients',['clients','clientManagement','applications','groups']],
+ ['Schedule',['appointments','calendar']],
+ ['Money',['packages','retention','analytics']],
+ ['Messages',['notifications']],
+ ['Website',['siteDesign','testimonials','gallery','auditTrail']]];
+var VFB_ADMIN_DOCK=['today','clients','calendar','packages'];
+function VfbAdminNav(p){
+ var items=p.items,active=p.active,pick=p.pick,u=p.user||{};
+ var ms=React.useState(false),more=ms[0],setMore=ms[1];var sheetRef=React.useRef(null),moreBtn=React.useRef(null);
+ useDialog(more,function(){setMore(false);},sheetRef,function(){return moreBtn.current;});
+ React.useEffect(function(){try{document.body.setAttribute('data-vf-admin-tab',active||'');document.body.classList.add('vfb2-admin');}catch(e){}return function(){try{document.body.classList.remove('vfb2-admin');document.body.removeAttribute('data-vf-admin-tab');}catch(e){}};},[active]);
+ var byId={};items.forEach(function(t){byId[t.id]=t;});
+ var placed={};VFB_ADMIN_GROUPS.forEach(function(g){g[1].forEach(function(id){placed[id]=1;});});
+ var groups=VFB_ADMIN_GROUPS.map(function(g){return [g[0],g[1].filter(function(id){return byId[id];}).map(function(id){return byId[id];})];});
+ var rest=items.filter(function(t){return !placed[t.id];});if(rest.length)groups.push(['More',rest]);
+ groups=groups.filter(function(g){return g[1].length;});
+ function row(t,cls,after){var on=t.id===active;return h('button',{key:t.id,type:'button',className:cls+(on?' is-active':''),'aria-current':on?'page':undefined,onClick:function(){if(after)after();pick(t.id)();}},LIco(t.icon,cls==='vfb2-adm-dock-link'?22:18),h('span',null,t.label));}
+ function list(cls,after){return groups.map(function(g,i){return h('div',{key:g[0]||i,className:'vfb2-adm-group'},g[0]?h('p',{className:'vfb2-adm-gh'},g[0]):null,g[1].map(function(t){return row(t,cls,after);}));});}
+ var dockItems=VFB_ADMIN_DOCK.map(function(id){return byId[id];}).filter(Boolean);
+ var activeInDock=dockItems.some(function(t){return t.id===active;});
+ return h(React.Fragment,null,
+  h('aside',{className:'vf26-rail vfb2-adm-rail','aria-label':'Business management'},
+   h('div',{className:'vfb2-adm-id'},h('p',{className:'k'},'Command Center'),h('p',{className:'n'},firstName(u)),h('p',{className:'s'},u.role==='admin'?'Administrator':'Trainer')),
+   h('nav',{'aria-label':'Business management sections'},list('vfb2-adm-link'))),
+  h('nav',{className:'vfb2-dock vfb2-adm-dock','aria-label':'Business management'},
+   dockItems.map(function(t){return row(t,'vfb2-dock-link');}),
+   h('button',{ref:moreBtn,type:'button',className:'vfb2-dock-link'+(!activeInDock||more?' is-active':''),'aria-expanded':more,'aria-controls':'vfb2-adm-sheet',onClick:function(){setMore(!more);}},LIco('menu',22),h('span',null,'More'))),
+  more?h('div',{className:'vfb2-adm-scrim',onClick:function(){setMore(false);}}):null,
+  more?h('div',{ref:sheetRef,id:'vfb2-adm-sheet',className:'vfb2-adm-sheet',role:'dialog','aria-modal':'true','aria-label':'All sections'},
+   h('div',{className:'vfb2-adm-grab','aria-hidden':'true'}),
+   h('p',{className:'vfb2-adm-title'},'All sections'),
+   list('vfb2-adm-link',function(){setMore(false);})):null);
 }
 
 function VF26MemberHead(p){
@@ -4341,9 +4381,8 @@ function VF26AdminHead(p){
  var u=p.user||{},now=useNow(30000);
  return h('section',{className:'vf26-today vf26-today-admin'},
   h('div',{className:'vf26-today-main'},
-   h('p',{className:'vf26-kicker'},'Business management ',h('span',null,now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))),
-   h('h1',null,greeting()+', ',h('span',null,firstName(u)+'.')),
-   h('p',{className:'lead'},'Clients, bookings, packages, payments and reporting for the whole team.')));
+   h('p',{className:'vfb2-adm-date'},now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})),
+   h('h1',null,greeting()+', ',h('span',null,firstName(u)+'.'))));
 }
 
 function SessionMeter(p){
