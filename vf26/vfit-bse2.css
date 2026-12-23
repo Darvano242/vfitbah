@@ -289,3 +289,53 @@ html[data-vf26] body .vfb2-dock :is(a,button):not(#vfb2-x){border-radius:32px !i
 .vfb2-ba-range{position:absolute;inset:auto 0 0 0;width:100%;height:44px;opacity:0;cursor:ew-resize;margin:0}
 .vfb2-ba:focus-within .vfb2-ba-line i{box-shadow:0 0 0 3px var(--vfb2-blue),0 4px 14px rgba(0,0,0,.25)}
 @media (min-width:760px){.vfb2-feature-app .vfb2-ba{order:2;aspect-ratio:auto;height:100%;min-height:520px}}
+
+/* ---------- Business management: BSE Command Center layout ---------- */
+body.vfb2-admin .vf26-ws{background:var(--vfb2-canvas) !important;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+body.vfb2-admin .vf26-tabstrip{display:none !important}
+/* the client check card belongs to Today only */
+body.vfb2-admin:not([data-vf-admin-tab="today"]) .vf26-ws-admin>.vf26-ws-grid>.mu-pop-2.mb-8{display:none !important}
+body.vfb2-admin .vf26-ws-admin>.vf26-ws-grid>.mu-pop-2.mb-8{border-radius:var(--vfb2-r-card) !important;background:var(--vfb2-card) !important;border:1px solid var(--vfb2-line) !important;box-shadow:var(--vfb2-shadow) !important;margin-bottom:0 !important}
+
+/* greeting: date line and one title, no banner */
+body.vfb2-admin .vf26-today-admin{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;min-height:0 !important}
+body.vfb2-admin .vf26-today-admin::before,body.vfb2-admin .vf26-today-admin::after{display:none !important}
+.vfb2-adm-date{margin:0 0 4px;font-size:13px;color:var(--vfb2-mute)}
+body.vfb2-admin .vf26-today-admin h1{margin:0 !important;font-size:clamp(26px,6vw,32px) !important;font-weight:600 !important;letter-spacing:-.035em !important;line-height:1.15 !important;color:var(--vfb2-ink) !important}
+body.vfb2-admin .vf26-today-admin h1 span{color:var(--vfb2-mute) !important;background:none !important;-webkit-text-fill-color:currentColor !important}
+
+/* rail (desktop) */
+.vfb2-adm-rail{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+.vfb2-adm-id{padding:4px 12px 16px;border-bottom:1px solid var(--vfb2-line);margin-bottom:10px}
+.vfb2-adm-id .k{margin:0;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--vfb2-blue-deep)}
+.vfb2-adm-id .n{margin:4px 0 0;font-size:18px;font-weight:600;letter-spacing:-.02em;color:var(--vfb2-ink)}
+.vfb2-adm-id .s{margin:1px 0 0;font-size:13px;color:var(--vfb2-mute)}
+.vfb2-adm-group{display:flex;flex-direction:column;gap:2px}
+.vfb2-adm-group+.vfb2-adm-group{margin-top:14px}
+.vfb2-adm-gh{margin:0 0 4px;padding:0 12px;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--vfb2-mute)}
+.vfb2-adm-link{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:0;background:none;color:var(--vfb2-ink) !important;
+  font-size:15px;font-weight:500;text-align:left;cursor:pointer;transition:background-color .18s ease}
+.vfb2-adm-link svg{color:var(--vfb2-mute);flex:none}
+.vfb2-adm-link span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vfb2-adm-link:hover{background:color-mix(in srgb,var(--vfb2-blue) 7%,transparent)}
+.vfb2-adm-link.is-active{background:var(--vfb2-blue-soft);color:var(--vfb2-blue-deep) !important;font-weight:600}
+.vfb2-adm-link.is-active svg{color:var(--vfb2-blue-deep)}
+
+/* dock and More sheet (phones and tablets) */
+body.vf26-app-page .vfb2-adm-dock{display:grid !important;grid-template-columns:repeat(5,1fr)}
+.vfb2-adm-dock .vfb2-dock-link{font-size:10.5px}
+.vfb2-adm-scrim{position:fixed;inset:0;z-index:79;background:rgba(10,16,24,.38)}
+.vfb2-adm-sheet{position:fixed;left:0;right:0;bottom:0;z-index:80;max-height:82vh;overflow-y:auto;padding:8px 14px calc(22px + env(safe-area-inset-bottom,0px));
+  background:var(--vfb2-card);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);animation:vfb2SheetIn .38s cubic-bezier(.32,.72,0,1) both}
+.vfb2-adm-grab{width:38px;height:5px;border-radius:3px;background:var(--vfb2-line);margin:2px auto 10px}
+.vfb2-adm-title{margin:0 12px 12px;font-size:17px;font-weight:600;color:var(--vfb2-ink)}
+@keyframes vfb2SheetIn{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.vfb2-adm-sheet{animation:none}}
+@media (min-width:1024px){
+  body.vf26-app-page .vfb2-adm-dock,.vfb2-adm-sheet,.vfb2-adm-scrim{display:none !important}
+  body.vfb2-admin .vf26-ws{padding-bottom:5rem}
+  body.vfb2-admin .vf26-ws-grid>.vfb2-adm-rail{top:5.5rem}
+}
+body.vfb2-admin .vf26-today-admin,body.vfb2-admin .vf26-today-main{overflow:visible !important;padding-left:2px !important}
+.vfb2-adm-rail nav{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+body.vfb2-admin .vf26-header .vf26-seg{display:none !important}
