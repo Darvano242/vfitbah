@@ -410,3 +410,6 @@ html[data-vf26] body .vfb2-fin-search input:not(#vfb2-x){flex:1;min-width:0;bord
 body.vfb2-admin .vf26-ws :is(div,section):has(>table){overflow-x:auto;-webkit-overflow-scrolling:touch}
 body.vfb2-admin .vf26-ws table{min-width:640px}
 body.vfb2-admin .vf26-ws table :is(th,td){white-space:nowrap}
+.vfb2-fin-bar.is-entered i{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--vfb2-blue) 45%,transparent) 0 6px,color-mix(in srgb,var(--vfb2-blue) 22%,transparent) 6px 12px)}
+.vfb2-fin-legend{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:12.5px;line-height:1.4;color:var(--vfb2-mute)}
+.vfb2-fin-legend i{flex:none;width:14px;height:14px;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--vfb2-blue) 45%,transparent) 0 3px,color-mix(in srgb,var(--vfb2-blue) 22%,transparent) 3px 6px)}

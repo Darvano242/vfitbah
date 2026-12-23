@@ -2238,6 +2238,11 @@ function finCoach(x){return String(x.assignedTrainerName||x.assignedBy||x.traine
 function finTitle(s){s=String(s||'').trim();return s&&s===s.toUpperCase()&&s.length>2?s.charAt(0)+s.slice(1).toLowerCase():s;}
 function finCsv(name,rows){var t=rows.map(function(r){return r.map(function(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n');
  try{var b=new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}}
+/* Monthly sales totals D gave for months before the packages were all recorded on the site (Dec 23 2026, "about"
+   figures). They are business figures, so they are not in this public file: the admin-only siteNotify action
+   adminFinanceHistory returns them to signed-in admins. Where a month has a total, it replaces what the records add up to. */
+var FIN_ENTERED={};
+function finKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 var FIN_PERIODS=[['month','This month'],['last','Last month'],['year','This year'],['all','All time']];
 function finRange(k,now){var y=now.getFullYear(),m=now.getMonth();
  if(k==='month')return [new Date(y,m,1),new Date(y,m+1,1),new Date(y,m-1,1),new Date(y,m,1)];
@@ -2254,8 +2259,10 @@ function VF26Finance(p){
   setData(function(o){return Object.assign({},o,{loading:true,error:''});});
   var since=new Date();since.setMonth(since.getMonth()-13);since.setDate(1);since.setHours(0,0,0,0);
   Promise.all([d.collection('packages').get(),d.collection('sessionLogs').where('createdAt','>=',since).get().catch(function(){return {docs:[]};}),
-   (typeof ncApi==='function'?ncApi('adminPayList').catch(function(){return null;}):Promise.resolve(null))])
-  .then(function(r){setData({loading:false,error:'',pkgs:r[0].docs.map(function(x){return Object.assign({id:x.id},x.data());}),
+   (typeof ncApi==='function'?ncApi('adminPayList').catch(function(){return null;}):Promise.resolve(null)),
+   (typeof ncApi==='function'?ncApi('adminFinanceHistory').catch(function(){return null;}):Promise.resolve(null))])
+  .then(function(r){var hm=r[3]&&r[3].months;FIN_ENTERED={};if(hm&&typeof hm==='object')Object.keys(hm).forEach(function(k){var v=Number(hm[k]);if(/^\d{4}-\d{2}$/.test(k)&&isFinite(v)&&v>=0)FIN_ENTERED[k]=v;});
+   setData({loading:false,error:'',pkgs:r[0].docs.map(function(x){return Object.assign({id:x.id},x.data());}),
     logs:r[1].docs.map(function(x){return Object.assign({id:x.id},x.data());}).filter(function(l){return !l.undone;}),
     owed:r[2]&&r[2].reminders?r[2].reminders.filter(function(x){return x.status==='active';}):null});})
   .catch(function(e){setData({loading:false,error:(e&&e.message)||'Could not load the records.',pkgs:[],logs:[],owed:null});});}
@@ -2268,7 +2275,12 @@ function VF26Finance(p){
  var pkgs=data.pkgs,logs=data.logs;
  var sold=pkgs.filter(function(x){return inR(finSold(x),a,b);}).sort(function(x,y){return finSold(y)-finSold(x);});
  var prev=R[2]?pkgs.filter(function(x){return inR(finSold(x),R[2],R[3]);}):null;
- var rev=sold.reduce(function(s,x){return s+opsPrice(x);},0),prevRev=prev?prev.reduce(function(s,x){return s+opsPrice(x);},0):null;
+ /* Revenue for a range: recorded packages, except in months D entered a total for, which count at that total. */
+ function revIn(x,y){if(!x)return null;var s=pkgs.filter(function(k){var t=finSold(k);return inR(t,x,y)&&!FIN_ENTERED[finKey(t)];}).reduce(function(s,k){return s+opsPrice(k);},0);
+  Object.keys(FIN_ENTERED).forEach(function(m){var d=new Date(+m.slice(0,4),+m.slice(5)-1,1);if(d>=x&&d<y)s+=FIN_ENTERED[m];});return s;}
+ var rev=revIn(a,b),prevRev=revIn(R[2],R[3]);
+ var recRev=sold.reduce(function(s,k){return s+opsPrice(k);},0);
+ var usesEntered=Object.keys(FIN_ENTERED).some(function(m){var d=new Date(+m.slice(0,4),+m.slice(5)-1,1);return d>=a&&d<b;});
  var noPrice=sold.filter(function(x){return !opsPrice(x);}).length;
  var pkgById={};pkgs.forEach(function(x){pkgById[x.id]=x;});
  var delivered=logs.filter(function(l){return inR(tdDate(l.createdAt),a,b);});
@@ -2281,7 +2293,8 @@ function VF26Finance(p){
  var change=prevRev?Math.round((rev-prevRev)/prevRev*100):null;
  // last 12 months of sales
  var months=[];for(var i=11;i>=0;i--){var ms=new Date(now.getFullYear(),now.getMonth()-i,1),me=new Date(now.getFullYear(),now.getMonth()-i+1,1);
-  var list=pkgs.filter(function(x){return inR(finSold(x),ms,me);});months.push({label:ms.toLocaleDateString('en-US',{month:'short'}),y:ms.getFullYear(),rev:list.reduce(function(s,x){return s+opsPrice(x);},0),n:list.length,on:i===0});}
+  var list=pkgs.filter(function(x){return inR(finSold(x),ms,me);}),ent=FIN_ENTERED[finKey(ms)];
+  months.push({label:ms.toLocaleDateString('en-US',{month:'short'}),y:ms.getFullYear(),rev:ent!=null?ent:list.reduce(function(s,x){return s+opsPrice(x);},0),n:list.length,on:i===0,entered:ent!=null});}
  var top=Math.max.apply(null,months.map(function(m){return m.rev;}).concat([1]));
  // by coach and by package
  var coaches={};sold.forEach(function(x){var k=finCoach(x),c=coaches[k]=coaches[k]||{name:k,rev:0,n:0,sessions:0,active:0};c.rev+=opsPrice(x);c.n++;});
@@ -2305,8 +2318,8 @@ function VF26Finance(p){
    h('div',{className:'vfb2-fin-acts'},h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:exportSales},LIco('download',16),'Sales CSV'),h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:exportSessions},LIco('download',16),'Sessions CSV'))),
   h('div',{className:'vfb2-fin-seg',role:'tablist','aria-label':'Period'},FIN_PERIODS.map(function(x){var on=x[0]===period;return h('button',{key:x[0],type:'button',role:'tab','aria-selected':on,className:on?'on':'',onClick:function(){setPeriod(x[0]);}},x[1]);})),
   h('div',{className:'vfb2-fin-tiles'},
-   tile('Revenue · '+label,finMoney(rev),change==null?(sold.length+' package'+(sold.length===1?'':'s')+' sold'):((change>=0?'+':'')+change+'% vs '+(period==='year'?'same time last year':'the month before')),'lead'),
-   tile('Packages sold',sold.length,sold.length?'Average '+finMoney(rev/sold.length):'None yet'),
+   tile('Revenue · '+label,finMoney(rev),(usesEntered?'Includes the monthly totals you entered for earlier months':change==null?(sold.length+' package'+(sold.length===1?'':'s')+' sold'):((change>=0?'+':'')+change+'% vs '+(period==='year'?'same time last year':'the month before'))),'lead'),
+   tile(usesEntered?'Packages recorded':'Packages sold',sold.length,sold.length?'Average '+finMoney(recRev/sold.length):'None yet'),
    tile('Sessions delivered',delivered.length,'Worth '+finMoney(earned)+' of package value'),
    tile('Prepaid, still to deliver',finMoney(prepaid),prepaidSessions+' sessions on '+active.length+' active packages'),
    owed?tile('Owed',finMoney(owedSum),owed.length+' client'+(owed.length===1?'':'s')+' with reminders on',owedSum?'warn':''):null),
@@ -2315,13 +2328,14 @@ function VF26Finance(p){
   view==='overview'?h(React.Fragment,null,
    h('section',{className:'vfb2-fin-card'},
     h('div',{className:'vfb2-fin-card-h'},h('h3',null,'Sales by month'),h('small',null,'Last 12 months')),
-    h('div',{className:'vfb2-fin-bars'},months.map(function(m){return h('div',{key:m.label+m.y,className:'vfb2-fin-bar'+(m.on?' on':''),title:m.label+' '+m.y+': '+finMoney(m.rev)+', '+m.n+' packages'},
+    h('div',{className:'vfb2-fin-bars'},months.map(function(m){return h('div',{key:m.label+m.y,className:'vfb2-fin-bar'+(m.on?' on':'')+(m.entered?' is-entered':''),title:m.label+' '+m.y+': '+finMoney(m.rev)+(m.entered?', total you entered':', '+m.n+' packages')},
      h('span',{className:'v'},m.rev?(m.rev>=1000?'$'+(m.rev/1000).toFixed(1).replace(/\.0$/,'')+'k':'$'+Math.round(m.rev)):''),
-     h('i',{style:{height:Math.max(2,Math.round(m.rev/top*100))+'%'}}),h('span',{className:'l'},m.label));}))),
+     h('i',{style:{height:Math.max(2,Math.round(m.rev/top*100))+'%'}}),h('span',{className:'l'},m.label));})),
+    months.some(function(m){return m.entered;})?h('p',{className:'vfb2-fin-legend'},h('i',{'aria-hidden':'true'}),'Striped months are the totals you entered, from before every package was recorded on the site.'):null),
    h('section',{className:'vfb2-fin-card'},
     h('div',{className:'vfb2-fin-card-h'},h('h3',null,'What sold · '+label),h('small',null,sold.length+' packages')),
     kindList.length?h('ul',{className:'vfb2-fin-list'},kindList.map(function(k){return h('li',{key:k.name},h('div',{className:'t'},h('b',null,k.name),h('small',null,k.n+' sold')),
-     h('div',{className:'m'},h('b',null,finMoney(k.rev)),h('span',{className:'share'},h('i',{style:{width:(rev?Math.round(k.rev/rev*100):0)+'%'}}))));})):h('p',{className:'vfb2-fin-empty'},'No packages sold in this period.'))):null,
+     h('div',{className:'m'},h('b',null,finMoney(k.rev)),h('span',{className:'share'},h('i',{style:{width:(recRev?Math.round(k.rev/recRev*100):0)+'%'}}))));})):h('p',{className:'vfb2-fin-empty'},'No packages sold in this period.'))):null,
   view==='coaches'?h('section',{className:'vfb2-fin-card'},
    h('div',{className:'vfb2-fin-card-h'},h('h3',null,'By coach · '+label),h('small',null,'Sales, sessions and active clients')),
    coachList.length?h('ul',{className:'vfb2-fin-people'},coachList.map(function(c){return h('li',{key:c.name},
