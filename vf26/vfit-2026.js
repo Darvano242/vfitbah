@@ -1668,9 +1668,16 @@ function VfbDisclosure(p){
 var VFB2_BA_ID='48JdcptNZOeb4OjfBBWd';
 function VfbBeforeAfter(p){
  var it=p.item;var ps=React.useState(50),pos=ps[0],setPos=ps[1];var box=React.useRef(null),drag=React.useRef(false);
+ var ss=React.useState(''),src=ss[0],setSrc=ss[1];
+ React.useEffect(function(){if(!it)return;var raw='/api/gallery-photo/'+encodeURIComponent(it.id);
+  var w=(window.devicePixelRatio||1)*Math.min(window.innerWidth,560)>760?1080:640;
+  var list=[it.imageUrl,'/_vercel/image?url='+encodeURIComponent(raw)+'&w='+w+'&q=70',raw].filter(Boolean),k=0,dead=false;
+  if(it.imageUrl)list=[it.imageUrl];
+  function next(){if(dead||k>=list.length)return;var u=list[k++];var im=new Image();im.decoding='async';im.onload=function(){if(!dead)setSrc(u);};im.onerror=next;im.src=u;}
+  next();return function(){dead=true;};},[it&&it.id]);
  function at(x){var el=box.current;if(!el)return;var r=el.getBoundingClientRect();setPos(Math.max(0,Math.min(100,(x-r.left)/r.width*100)));}
- if(!it)return h('div',{className:'vfb2-ba is-wait','aria-hidden':'true'});
- var url='url("'+String(it.imageUrl).replace(/"/g,'%22')+'")';
+ if(!it||!src)return h('div',{className:'vfb2-ba is-wait','aria-hidden':'true'});
+ var url='url("'+String(src).replace(/"/g,'%22')+'")';
  return h('div',{ref:box,className:'vfb2-ba',
    onPointerDown:function(e){drag.current=true;try{e.currentTarget.setPointerCapture(e.pointerId);}catch(x){}at(e.clientX);},
    onPointerMove:function(e){if(drag.current)at(e.clientX);},
@@ -1739,7 +1746,8 @@ function HomePageBSE2(props){
  React.useEffect(function(){function on(){setAu(window.__vfb2Auth||{});}window.addEventListener('vfb2:auth',on);on();return function(){window.removeEventListener('vfb2:auth',on);};},[]);
  React.useEffect(function(){try{window.scrollTo(0,0);}catch(e){}},[]);
  var gs=React.useState(''),goal=gs[0],setGoal=gs[1];
- var gal=useGallery();var photos=(gal||[]).filter(function(x){return x.imageUrl;}).slice(0,3);
+ /* Home no longer downloads the Results gallery (its photos are stored inline and run to megabytes). */
+ var photos=[];
  var consult=lead(setCurrentPage,{vf_lead_type:'Semi private'});
  function pricing(id){return function(){go(setCurrentPage,'pricing')();setTimeout(scrollToId(id),400);};}
  function appLink(path){return function(){vfTrack('vfit_app_link_clicked',{path:path});};}
@@ -1833,8 +1841,9 @@ function HomePageBSE2(props){
    h('p',{className:'vfb2-tag'},'Train Smart. Train Elite.')));
 
  /* 1 on 1 training with a before and after slider (D, Dec 23 2026). The photo is the client's own published Results
-    entry (side by side, before on the left), read live from the gallery, so it stays tied to that consented record. */
- var ba=(gal||[]).filter(function(x){return x.id===VFB2_BA_ID;})[0]||(gal||[]).filter(function(x){return /1\s*on\s*1|1on1/i.test(x.title||'');})[0]||null;
+    entry (side by side, before on the left). It is served on its own by /api/gallery-photo/<id> and resized to WebP by
+    Vercel, so it stays tied to that consented record but loads in a fraction of a second. */
+ var ba={id:VFB2_BA_ID,description:'30 pounds lost in three and a half months of 1 on 1 training'};
  var app=h('section',{className:'vfb2-feature vfb2-feature-app','aria-labelledby':'vfb2-app-h'},
   h(VfbBeforeAfter,{item:ba}),
   h('div',{className:'vfb2-feature-in'},
@@ -2217,6 +2226,120 @@ function AdminGroups(){
      h('button',{className:'vf26-btn vf26-btn-outline sm',disabled:busy,onClick:function(){run('adminRemoveWait',{waitId:w.id},'Removed from the waitlist.');}},'Remove'));}))):null);})));
 }
 window.VF26AdminGroups=AdminGroups;
+
+/* ================= FINANCES AND RECORDS (admins, Dec 23 2026) =================
+   D: "this isn't just a personal training site, it is a business, so I need to see financials and keep records".
+   Everything is computed from the packages collection (the source of truth for what was sold) and sessionLogs
+   (what was delivered). Read only: nothing here writes. Trainer commission is never shown. */
+function finMoney(n){n=Math.round((Number(n)||0)*100)/100;return '$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});}
+function finSold(x){return tdDate(x.purchaseDate)||tdDate(x.createdAt);}
+function finTotal(x){return Number(x.sessionsTotal)||Number(x.sessions)||((Number(x.sessionsRemaining)||0)+(Number(x.sessionsCompleted)||0));}
+function finCoach(x){return String(x.assignedTrainerName||x.assignedBy||x.trainerName||'Unassigned').trim()||'Unassigned';}
+function finTitle(s){s=String(s||'').trim();return s&&s===s.toUpperCase()&&s.length>2?s.charAt(0)+s.slice(1).toLowerCase():s;}
+function finCsv(name,rows){var t=rows.map(function(r){return r.map(function(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n');
+ try{var b=new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){}}
+var FIN_PERIODS=[['month','This month'],['last','Last month'],['year','This year'],['all','All time']];
+function finRange(k,now){var y=now.getFullYear(),m=now.getMonth();
+ if(k==='month')return [new Date(y,m,1),new Date(y,m+1,1),new Date(y,m-1,1),new Date(y,m,1)];
+ if(k==='last')return [new Date(y,m-1,1),new Date(y,m,1),new Date(y,m-2,1),new Date(y,m-1,1)];
+ if(k==='year')return [new Date(y,0,1),new Date(y+1,0,1),new Date(y-1,0,1),new Date(y-1,now.getMonth(),now.getDate())];
+ return [new Date(2000,0,1),new Date(y+1,0,1),null,null];}
+function VF26Finance(p){
+ var st=React.useState({loading:true,error:'',pkgs:[],logs:[],owed:null}),data=st[0],setData=st[1];
+ var ps=React.useState('month'),period=ps[0],setPeriod=ps[1];
+ var vs=React.useState('overview'),view=vs[0],setView=vs[1];
+ var qs=React.useState(''),q=qs[0],setQ=qs[1];
+ var ls=React.useState(40),limit=ls[0],setLimit=ls[1];
+ function load(){var d=tdDb();if(!d){setData({loading:false,error:'The database is not ready. Refresh the page.',pkgs:[],logs:[],owed:null});return;}
+  setData(function(o){return Object.assign({},o,{loading:true,error:''});});
+  var since=new Date();since.setMonth(since.getMonth()-13);since.setDate(1);since.setHours(0,0,0,0);
+  Promise.all([d.collection('packages').get(),d.collection('sessionLogs').where('createdAt','>=',since).get().catch(function(){return {docs:[]};}),
+   (typeof ncApi==='function'?ncApi('adminPayList').catch(function(){return null;}):Promise.resolve(null))])
+  .then(function(r){setData({loading:false,error:'',pkgs:r[0].docs.map(function(x){return Object.assign({id:x.id},x.data());}),
+    logs:r[1].docs.map(function(x){return Object.assign({id:x.id},x.data());}).filter(function(l){return !l.undone;}),
+    owed:r[2]&&r[2].reminders?r[2].reminders.filter(function(x){return x.status==='active';}):null});})
+  .catch(function(e){setData({loading:false,error:(e&&e.message)||'Could not load the records.',pkgs:[],logs:[],owed:null});});}
+ React.useEffect(load,[]);
+ React.useEffect(function(){setLimit(40);},[period,q,view]);
+ if(data.loading)return h('div',{className:'vfb2-fin'},h('div',{className:'vfb2-fin-wait'},h('span',{className:'mu-spin'}),'Loading packages and session records...'));
+ if(data.error)return h('div',{className:'vfb2-fin'},h('div',{className:'vfb2-fin-wait bad'},data.error,h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:load},'Try again')));
+ var now=new Date(),R=finRange(period,now),a=R[0],b=R[1];
+ function inR(t,x,y){return t&&t>=x&&t<y;}
+ var pkgs=data.pkgs,logs=data.logs;
+ var sold=pkgs.filter(function(x){return inR(finSold(x),a,b);}).sort(function(x,y){return finSold(y)-finSold(x);});
+ var prev=R[2]?pkgs.filter(function(x){return inR(finSold(x),R[2],R[3]);}):null;
+ var rev=sold.reduce(function(s,x){return s+opsPrice(x);},0),prevRev=prev?prev.reduce(function(s,x){return s+opsPrice(x);},0):null;
+ var noPrice=sold.filter(function(x){return !opsPrice(x);}).length;
+ var pkgById={};pkgs.forEach(function(x){pkgById[x.id]=x;});
+ var delivered=logs.filter(function(l){return inR(tdDate(l.createdAt),a,b);});
+ function perSession(x){var t=finTotal(x);return t>0?opsPrice(x)/t:0;}
+ var earned=delivered.reduce(function(s,l){var x=pkgById[l.packageId];return s+(x?perSession(x):0);},0);
+ var active=pkgs.filter(function(x){return x.status!=='completed'&&x.status!=='cancelled'&&(Number(x.sessionsRemaining)||0)>0;});
+ var prepaid=active.reduce(function(s,x){return s+perSession(x)*(Number(x.sessionsRemaining)||0);},0);
+ var prepaidSessions=active.reduce(function(s,x){return s+(Number(x.sessionsRemaining)||0);},0);
+ var owed=data.owed,owedSum=owed?owed.reduce(function(s,x){return s+(Number(x.amount)||0);},0):null;
+ var change=prevRev?Math.round((rev-prevRev)/prevRev*100):null;
+ // last 12 months of sales
+ var months=[];for(var i=11;i>=0;i--){var ms=new Date(now.getFullYear(),now.getMonth()-i,1),me=new Date(now.getFullYear(),now.getMonth()-i+1,1);
+  var list=pkgs.filter(function(x){return inR(finSold(x),ms,me);});months.push({label:ms.toLocaleDateString('en-US',{month:'short'}),y:ms.getFullYear(),rev:list.reduce(function(s,x){return s+opsPrice(x);},0),n:list.length,on:i===0});}
+ var top=Math.max.apply(null,months.map(function(m){return m.rev;}).concat([1]));
+ // by coach and by package
+ var coaches={};sold.forEach(function(x){var k=finCoach(x),c=coaches[k]=coaches[k]||{name:k,rev:0,n:0,sessions:0,active:0};c.rev+=opsPrice(x);c.n++;});
+ delivered.forEach(function(l){var x=pkgById[l.packageId];if(!x)return;var k=finCoach(x),c=coaches[k]=coaches[k]||{name:k,rev:0,n:0,sessions:0,active:0};c.sessions++;});
+ active.forEach(function(x){var k=finCoach(x),c=coaches[k]=coaches[k]||{name:k,rev:0,n:0,sessions:0,active:0};c.active++;});
+ var coachList=Object.keys(coaches).map(function(k){return coaches[k];}).sort(function(x,y){return y.rev-x.rev||y.sessions-x.sessions;});
+ var kinds={};sold.forEach(function(x){var k=finTitle(x.packageName||'Package'),c=kinds[k]=kinds[k]||{name:k,rev:0,n:0};c.rev+=opsPrice(x);c.n++;});
+ var kindList=Object.keys(kinds).map(function(k){return kinds[k];}).sort(function(x,y){return y.rev-x.rev;});
+ var label=FIN_PERIODS.filter(function(x){return x[0]===period;})[0][1];
+ function exportSales(){finCsv('vfitness-sales-'+period+'.csv',[['Date sold','Client','Package','Coach','Amount','Sessions','Used','Left','Status','Expires']].concat(sold.map(function(x){var e=tdDate(x.expiryDate);
+  return [finSold(x)?finSold(x).toISOString().slice(0,10):'',x.clientName||'',x.packageName||'',finCoach(x),opsPrice(x),finTotal(x),Number(x.sessionsCompleted)||0,Number(x.sessionsRemaining)||0,x.status||'',e?e.toISOString().slice(0,10):''];})));}
+ function exportSessions(){finCsv('vfitness-sessions-'+period+'.csv',[['Date','Client','Package','Coach','Logged by','Value of session']].concat(delivered.slice().sort(function(x,y){return tdDate(y.createdAt)-tdDate(x.createdAt);}).map(function(l){var x=pkgById[l.packageId]||{},t=tdDate(l.createdAt);
+  return [t?t.toISOString().slice(0,16).replace('T',' '):'',l.clientName||x.clientName||'',x.packageName||'',finCoach(x),l.loggedByName||'',Math.round(perSession(x)*100)/100];})));}
+ function tile(k,v,sub,tone){return h('div',{className:'vfb2-fin-tile'+(tone?' '+tone:'')},h('small',null,k),h('b',null,v),sub?h('em',null,sub):null);}
+ function initials(n){return String(n).split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w.charAt(0).toUpperCase();}).join('')||'?';}
+ var needle=q.trim().toLowerCase();
+ var rows=sold.filter(function(x){return !needle||(String(x.clientName||'')+' '+(x.packageName||'')+' '+finCoach(x)).toLowerCase().indexOf(needle)>=0;});
+ return h('div',{className:'vfb2-fin'},
+  h('header',{className:'vfb2-fin-head'},
+   h('div',null,h('h2',null,'Finances'),h('p',null,'Sales, sessions delivered and money still to earn, from your packages.')),
+   h('div',{className:'vfb2-fin-acts'},h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:exportSales},LIco('download',16),'Sales CSV'),h('button',{type:'button',className:'vf26-btn vf26-btn-outline sm',onClick:exportSessions},LIco('download',16),'Sessions CSV'))),
+  h('div',{className:'vfb2-fin-seg',role:'tablist','aria-label':'Period'},FIN_PERIODS.map(function(x){var on=x[0]===period;return h('button',{key:x[0],type:'button',role:'tab','aria-selected':on,className:on?'on':'',onClick:function(){setPeriod(x[0]);}},x[1]);})),
+  h('div',{className:'vfb2-fin-tiles'},
+   tile('Revenue · '+label,finMoney(rev),change==null?(sold.length+' package'+(sold.length===1?'':'s')+' sold'):((change>=0?'+':'')+change+'% vs '+(period==='year'?'same time last year':'the month before')),'lead'),
+   tile('Packages sold',sold.length,sold.length?'Average '+finMoney(rev/sold.length):'None yet'),
+   tile('Sessions delivered',delivered.length,'Worth '+finMoney(earned)+' of package value'),
+   tile('Prepaid, still to deliver',finMoney(prepaid),prepaidSessions+' sessions on '+active.length+' active packages'),
+   owed?tile('Owed',finMoney(owedSum),owed.length+' client'+(owed.length===1?'':'s')+' with reminders on',owedSum?'warn':''):null),
+  noPrice?h('p',{className:'vfb2-fin-note'},noPrice+' package'+(noPrice===1?' has':'s have')+' no price saved, so '+(noPrice===1?'it counts':'they count')+' as $0. Add the price on the Packages tab.'):null,
+  h('div',{className:'vfb2-fin-seg is-views',role:'tablist','aria-label':'View'},[['overview','Overview'],['sales','Sales records'],['coaches','By coach']].map(function(x){var on=x[0]===view;return h('button',{key:x[0],type:'button',role:'tab','aria-selected':on,className:on?'on':'',onClick:function(){setView(x[0]);}},x[1]);})),
+  view==='overview'?h(React.Fragment,null,
+   h('section',{className:'vfb2-fin-card'},
+    h('div',{className:'vfb2-fin-card-h'},h('h3',null,'Sales by month'),h('small',null,'Last 12 months')),
+    h('div',{className:'vfb2-fin-bars'},months.map(function(m){return h('div',{key:m.label+m.y,className:'vfb2-fin-bar'+(m.on?' on':''),title:m.label+' '+m.y+': '+finMoney(m.rev)+', '+m.n+' packages'},
+     h('span',{className:'v'},m.rev?(m.rev>=1000?'$'+(m.rev/1000).toFixed(1).replace(/\.0$/,'')+'k':'$'+Math.round(m.rev)):''),
+     h('i',{style:{height:Math.max(2,Math.round(m.rev/top*100))+'%'}}),h('span',{className:'l'},m.label));}))),
+   h('section',{className:'vfb2-fin-card'},
+    h('div',{className:'vfb2-fin-card-h'},h('h3',null,'What sold · '+label),h('small',null,sold.length+' packages')),
+    kindList.length?h('ul',{className:'vfb2-fin-list'},kindList.map(function(k){return h('li',{key:k.name},h('div',{className:'t'},h('b',null,k.name),h('small',null,k.n+' sold')),
+     h('div',{className:'m'},h('b',null,finMoney(k.rev)),h('span',{className:'share'},h('i',{style:{width:(rev?Math.round(k.rev/rev*100):0)+'%'}}))));})):h('p',{className:'vfb2-fin-empty'},'No packages sold in this period.'))):null,
+  view==='coaches'?h('section',{className:'vfb2-fin-card'},
+   h('div',{className:'vfb2-fin-card-h'},h('h3',null,'By coach · '+label),h('small',null,'Sales, sessions and active clients')),
+   coachList.length?h('ul',{className:'vfb2-fin-people'},coachList.map(function(c){return h('li',{key:c.name},
+    h('span',{className:'av','aria-hidden':'true'},initials(finTitle(c.name))),
+    h('div',{className:'t'},h('b',null,finTitle(c.name)),h('small',null,c.n+' sold · '+c.sessions+' sessions delivered · '+c.active+' active')),
+    h('b',{className:'amt'},finMoney(c.rev)));})):h('p',{className:'vfb2-fin-empty'},'Nothing recorded in this period.')):null,
+  view==='sales'?h('section',{className:'vfb2-fin-card'},
+   h('div',{className:'vfb2-fin-card-h'},h('h3',null,'Sales records · '+label),h('small',null,rows.length+' of '+sold.length)),
+   h('label',{className:'vfb2-fin-search'},LIco('search',17),h('span',{className:'sr-only'},'Search sales'),h('input',{type:'search',value:q,placeholder:'Search client, package or coach',onChange:function(e){setQ(e.target.value);}})),
+   rows.length?h('ul',{className:'vfb2-fin-ledger'},rows.slice(0,limit).map(function(x){var t=finSold(x),tot=finTotal(x),used=Number(x.sessionsCompleted)||0;
+    return h('li',{key:x.id},
+     h('span',{className:'av','aria-hidden':'true'},initials(finTitle(x.clientName||'Client'))),
+     h('div',{className:'t'},h('b',null,finTitle(x.clientName)||'Client'),h('small',null,(x.packageName||'Package')+' · '+finTitle(finCoach(x))),
+      h('small',{className:'meta'},(t?t.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'No date')+' · '+used+' of '+tot+' used')),
+     h('div',{className:'m'},h('b',null,opsPrice(x)?finMoney(opsPrice(x)):'No price'),h('span',{className:'st s-'+(x.status||'active')},x.status==='completed'?'Finished':x.status==='paused'?'Paused':x.status==='cancelled'?'Cancelled':'Active')));})):h('p',{className:'vfb2-fin-empty'},needle?'No sales match that search.':'No packages sold in this period.'),
+   rows.length>limit?h('button',{type:'button',className:'vf26-btn vf26-btn-outline vfb2-fin-more',onClick:function(){setLimit(limit+60);}},'Show more'):null):null);
+}
+window.VF26Finance=vfFenced(VF26Finance);
 
 /* Error fence for the newer staff and client widgets: a fault inside one never takes down the whole page. */
 function VFSafe(props){React.Component.call(this,props);this.state={err:null};}
@@ -4005,7 +4128,7 @@ function Ico3D(p){var tile=p.tile||44,t=TONES[p.variant]||TONES.primary;
 function useNow(ms){var st=React.useState(new Date()),now=st[0],set=st[1];React.useEffect(function(){var t=setInterval(function(){set(new Date());},ms||1000);return function(){clearInterval(t);};},[]);return now;}
 function RealTimeClock(){var now=useNow(1000);
  return h('div',{className:'vf26-clock'},icon('timer',16),h('span',null,now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})),h('b',null,now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})));}
-function firstName(u){var n=(u&&(u.name||u.displayName))||'';if(!n&&u&&u.email)n=u.email.split('@')[0];n=String(n).trim().split(/\s+/)[0]||'Athlete';return n.charAt(0).toUpperCase()+n.slice(1);}
+function firstName(u){var n=(u&&(u.name||u.displayName))||'';if(!n&&u&&u.email)n=u.email.split('@')[0];n=String(n).trim().split(/\s+/)[0]||'Athlete';if(n.length>1&&n===n.toUpperCase())n=n.toLowerCase();return n.charAt(0).toUpperCase()+n.slice(1);}
 function greeting(){var hr=new Date().getHours();return hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';}
 function pkgTotal(p){return p.sessionsTotal||p.sessions||((p.sessionsRemaining||0)+(p.sessionsCompleted||0));}
 
@@ -4041,12 +4164,13 @@ var VFB_ADMIN_GROUPS=[
  ['',['today']],
  ['Clients',['clients','clientManagement','applications','groups']],
  ['Schedule',['appointments','calendar']],
- ['Money',['packages','retention','analytics']],
+ ['Money',['finance','packages','retention','analytics']],
  ['Messages',['notifications']],
  ['Website',['siteDesign','testimonials','gallery','auditTrail']]];
-var VFB_ADMIN_DOCK=['today','clients','calendar','packages'];
+var VFB_ADMIN_DOCK=['today','finance','clients','packages'];
 function VfbAdminNav(p){
- var items=p.items,active=p.active,pick=p.pick,u=p.user||{};
+ var active=p.active,pick=p.pick,u=p.user||{};
+ var items=(p.items||[]).slice();if(u.role==='admin'&&!items.some(function(t){return t.id==='finance';}))items.splice(1,0,{id:'finance',label:'Finances',icon:'wallet'});
  var ms=React.useState(false),more=ms[0],setMore=ms[1];var sheetRef=React.useRef(null),moreBtn=React.useRef(null);
  useDialog(more,function(){setMore(false);},sheetRef,function(){return moreBtn.current;});
  React.useEffect(function(){try{document.body.setAttribute('data-vf-admin-tab',active||'');document.body.classList.add('vfb2-admin');}catch(e){}return function(){try{document.body.classList.remove('vfb2-admin');document.body.removeAttribute('data-vf-admin-tab');}catch(e){}};},[active]);
@@ -4063,7 +4187,7 @@ function VfbAdminNav(p){
   h('aside',{className:'vf26-rail vfb2-adm-rail','aria-label':'Business management'},
    h('div',{className:'vfb2-adm-id'},h('p',{className:'k'},'Command Center'),h('p',{className:'n'},firstName(u)),h('p',{className:'s'},u.role==='admin'?'Administrator':'Trainer')),
    h('nav',{'aria-label':'Business management sections'},list('vfb2-adm-link'))),
-  h('nav',{className:'vfb2-dock vfb2-adm-dock','aria-label':'Business management'},
+  h('nav',{className:'vfb2-dock vfb2-adm-dock','aria-label':'Business management',style:{gridTemplateColumns:'repeat('+(dockItems.length+1)+',minmax(0,1fr))'}},
    dockItems.map(function(t){return row(t,'vfb2-dock-link');}),
    h('button',{ref:moreBtn,type:'button',className:'vfb2-dock-link'+(!activeInDock||more?' is-active':''),'aria-expanded':more,'aria-controls':'vfb2-adm-sheet',onClick:function(){setMore(!more);}},LIco('menu',22),h('span',null,'More'))),
   more?h('div',{className:'vfb2-adm-scrim',onClick:function(){setMore(false);}}):null,

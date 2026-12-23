@@ -60,5 +60,24 @@
         }
       ]
     }
-  ]
+  ],
+  "images": {
+    "sizes": [
+      640,
+      1080
+    ],
+    "localPatterns": [
+      {
+        "pathname": "^/api/gallery-photo/.*$",
+        "search": ""
+      }
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "qualities": [
+      70
+    ],
+    "minimumCacheTTL": 2678400
+  }
 }
