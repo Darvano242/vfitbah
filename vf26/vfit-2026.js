@@ -2260,7 +2260,8 @@ function VF26Finance(p){
   var since=new Date();since.setMonth(since.getMonth()-13);since.setDate(1);since.setHours(0,0,0,0);
   Promise.all([d.collection('packages').get(),d.collection('sessionLogs').where('createdAt','>=',since).get().catch(function(){return {docs:[]};}),
    (typeof ncApi==='function'?ncApi('adminPayList').catch(function(){return null;}):Promise.resolve(null)),
-   (typeof ncApi==='function'?ncApi('adminFinanceHistory').catch(function(){return null;}):Promise.resolve(null))])
+   (typeof ncApi==='function'?ncApi('adminFinanceHistory').catch(function(){return null;}).then(function(j){if(j&&j.ok&&j.months)return j;
+     return ncApi('adminOverview').then(function(o){return {months:o&&o.settings&&o.settings.financeHistory};});}).catch(function(){return null;}):Promise.resolve(null))])
   .then(function(r){var hm=r[3]&&r[3].months;FIN_ENTERED={};if(hm&&typeof hm==='object')Object.keys(hm).forEach(function(k){var v=Number(hm[k]);if(/^\d{4}-\d{2}$/.test(k)&&isFinite(v)&&v>=0)FIN_ENTERED[k]=v;});
    setData({loading:false,error:'',pkgs:r[0].docs.map(function(x){return Object.assign({id:x.id},x.data());}),
     logs:r[1].docs.map(function(x){return Object.assign({id:x.id},x.data());}).filter(function(l){return !l.undone;}),
