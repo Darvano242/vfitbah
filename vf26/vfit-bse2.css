@@ -228,3 +228,17 @@ html[data-vf-theme="dark"] .vfb2-ask button{background:#1A6FD1;color:#fff}
 /* BSE buttons are 10px boxes, not capsules: wins over the capsule rules in vfit-bse.css */
 html[data-vf26] body :is(.vf26-btn,.vfb-btn,.vfb-card-act):not(#vfb2-x){border-radius:var(--vfb2-r-btn) !important;}
 html[data-vf26] body .vfb2-dock :is(a,button):not(#vfb2-x){border-radius:32px !important;}
+
+/* ---------- Before and after slider (1 on 1 card on Home) ---------- */
+.vfb2-ba{position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;background:#E9EEF3;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize}
+.vfb2-ba.is-wait{background:linear-gradient(90deg,#E9EEF3,#F3F6F9,#E9EEF3)}
+.vfb2-ba-layer{position:absolute;inset:0;background-repeat:no-repeat;background-size:201.9% auto}
+.vfb2-ba-layer.is-before{background-position:0% 42%}
+.vfb2-ba-layer.is-after{background-position:100% 42%}
+.vfb2-ba-tag{position:absolute;top:14px;padding:5px 10px;border-radius:8px;background:rgba(16,24,32,.72);color:#fff;font-size:12.5px;font-weight:600;letter-spacing:.02em;pointer-events:none}
+.vfb2-ba-tag.is-l{left:14px}.vfb2-ba-tag.is-r{right:14px;background:var(--vfb2-blue)}
+.vfb2-ba-line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12);pointer-events:none}
+.vfb2-ba-line i{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;color:#101820;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.vfb2-ba-range{position:absolute;inset:auto 0 0 0;width:100%;height:44px;opacity:0;cursor:ew-resize;margin:0}
+.vfb2-ba:focus-within .vfb2-ba-line i{box-shadow:0 0 0 3px var(--vfb2-blue),0 4px 14px rgba(0,0,0,.25)}
+@media (min-width:760px){.vfb2-feature-app .vfb2-ba{order:2;aspect-ratio:auto;height:100%;min-height:520px}}
