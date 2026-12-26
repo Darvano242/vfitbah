@@ -534,9 +534,33 @@ function AppShowcase(p){
 }
 
 /* ================= TRANSFORMATION REEL (home) ================= */
+/* Published gallery, loaded once and shared by Home and Results. The Firestore SDK read can stall on some
+   phones and networks (the page then sat on "Loading client results..." for good), so the same public
+   collection is also read over Firestore's plain HTTPS REST API; whichever answers first wins. */
+var VF_GALLERY=null;
+function vfRestValue(v){if(!v)return null;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);if('doubleValue' in v)return v.doubleValue;
+ if('booleanValue' in v)return v.booleanValue;if('nullValue' in v)return null;
+ if('timestampValue' in v){var d=new Date(v.timestampValue);return {toDate:function(){return d;},seconds:Math.floor(d.getTime()/1000)};}
+ if('arrayValue' in v)return (v.arrayValue.values||[]).map(vfRestValue);
+ if('mapValue' in v){var o={},f=v.mapValue.fields||{};Object.keys(f).forEach(function(k){o[k]=vfRestValue(f[k]);});return o;}return null;}
+function vfGalleryRest(){var o={};try{o=firebase.app().options||{};}catch(e){}var pid=o.projectId;if(!pid||typeof fetch==='undefined')return Promise.reject(new Error('no rest'));
+ var base='https://firestore.googleapis.com/v1/projects/'+pid+'/databases/(default)/documents/gallery?pageSize=300'+(o.apiKey?'&key='+encodeURIComponent(o.apiKey):''),out=[];
+ function page(tok,n){return fetch(base+(tok?'&pageToken='+encodeURIComponent(tok):''),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('rest '+r.status);return r.json();}).then(function(j){
+  (j.documents||[]).forEach(function(d){var x={id:d.name.split('/').pop()},f=d.fields||{};Object.keys(f).forEach(function(k){x[k]=vfRestValue(f[k]);});out.push(x);});
+  return j.nextPageToken&&n<10?page(j.nextPageToken,n+1):out;});}
+ return page(null,0);}
+function vfGalleryAll(){if(VF_GALLERY)return VF_GALLERY;
+ VF_GALLERY=new Promise(function(res){var done=false,fails=0;function ok(list){if(!done){done=true;res(list);}}function bad(){if(++fails>=2)ok(null);}
+  try{db.collection('gallery').get().then(function(s){ok(s.docs.map(function(d){return Object.assign({id:d.id},d.data());}));},bad);}catch(e){bad();}
+  vfGalleryRest().then(ok,bad);
+  setTimeout(function(){ok(null);},15000);
+ }).then(function(list){if(list===null){VF_GALLERY=null;return [];}return list;});
+ return VF_GALLERY;}
+function vfGalleryTime(x){return x.createdAt&&x.createdAt.toDate?x.createdAt.toDate():new Date(0);}
+function vfGalleryPublished(){return vfGalleryAll().then(function(l){return l.filter(function(x){return x.imageUrl&&x.status!=='draft'&&x.status!=='archived';}).sort(function(a,b){return vfGalleryTime(b)-vfGalleryTime(a);});});}
 function useGallery(){
  var gs=React.useState(null),g=gs[0],setG=gs[1];
- React.useEffect(function(){try{db.collection('gallery').get().then(function(snap){setG(snap.docs.map(function(d){return Object.assign({id:d.id},d.data());}).filter(function(x){return x.imageUrl&&x.status!=='draft'&&x.status!=='archived';}).sort(function(a,b){var da=a.createdAt&&a.createdAt.toDate?a.createdAt.toDate():new Date(0);var dbb=b.createdAt&&b.createdAt.toDate?b.createdAt.toDate():new Date(0);return dbb-da;}));}).catch(function(){setG([]);});}catch(e){setG([]);}},[]);
+ React.useEffect(function(){var live=true;vfGalleryPublished().then(function(l){if(live)setG(l);},function(){if(live)setG([]);});return function(){live=false;};},[]);
  return g;
 }
 function TransformReel(p){
@@ -3694,13 +3718,7 @@ function vfjService(g){var t=((g.category||'')+' '+(g.title||'')+' '+(g.descript
 function vfjGoal(g){var t=((g.goal||'')+' '+(g.description||'')+' '+(g.title||'')).toLowerCase();
  if(/gain|muscle|bulk/.test(t))return 'gain';if(/loss|lbs down|lose|weight loss|leaner|slimmer/.test(t))return 'loss';return null;}
 function vfjClean(s){s=String(s||'').trim();if(!s)return '';if(s===s.toUpperCase()&&/[A-Z]{3}/.test(s))s=s.charAt(0)+s.slice(1).toLowerCase();return s;}
-function useResultStories(){
- var st=React.useState(null),list=st[0],set=st[1];
- React.useEffect(function(){try{db.collection('gallery').get().then(function(snap){
-  set(snap.docs.map(function(d){return Object.assign({id:d.id},d.data());}).filter(function(x){return x.imageUrl&&x.status!=='draft'&&x.status!=='archived';})
-   .sort(function(a,b){var da=a.createdAt&&a.createdAt.toDate?a.createdAt.toDate():0,db_=b.createdAt&&b.createdAt.toDate?b.createdAt.toDate():0;return db_-da;}));
- }).catch(function(){set([]);});}catch(e){set([]);}},[]);
- return list;}
+function useResultStories(){return useGallery();}
 function VFResultsJourney(props){
  var setCurrentPage=props.setCurrentPage,all=useResultStories();
  var fs=React.useState('all'),filter=fs[0],setFilter=fs[1];
@@ -3956,7 +3974,7 @@ function Gallery(){
  var ps=React.useState(false),paused=ps[0],setPaused=ps[1];
  var fs=React.useState(false),full=fs[0],setFull=fs[1];
  var touch=React.useRef(null);
- React.useEffect(function(){try{db.collection('gallery').get().then(function(snap){var imgs=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());}).filter(function(x){return x.imageUrl;}).sort(function(a,b){var da=a.createdAt&&a.createdAt.toDate?a.createdAt.toDate():new Date(0);var dbb=b.createdAt&&b.createdAt.toDate?b.createdAt.toDate():new Date(0);return dbb-da;});setGallery(imgs);}).catch(function(){});}catch(e){}},[]);
+ React.useEffect(function(){var live=true;vfGalleryAll().then(function(l){if(live)setGallery(l.filter(function(x){return x.imageUrl;}).sort(function(a,b){return vfGalleryTime(b)-vfGalleryTime(a);}));},function(){});return function(){live=false;};},[]);
  var n=gallery.length;
  function next(){setIdx(function(i){return n?(i+1)%n:0;});}
  function prev(){setIdx(function(i){return n?(i-1+n)%n:0;});}
