@@ -309,8 +309,7 @@ function Navigation(props){
   h('header',{className:'vf26 vf26-header'},h('div',{className:'vf26-wrap vf26-header-in'},
    navA('home',nav('home'),{className:'vf26-brand','aria-label':'VFitness home'},h(VfbWordmark,null)),
    seg,right)),
-  sheet,
-  h(VfbShell,{user:user,isAdmin:isAdmin,currentPage:currentPage,setCurrentPage:setCurrentPage,theme:theme,toggleTheme:toggleTheme}));
+  sheet);
 }
 
 /* ================= HOMEPAGE ================= */
