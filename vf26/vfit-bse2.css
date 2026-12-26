@@ -57,8 +57,6 @@ html[data-vf-theme="dark"] .vfb2-wm-dark{display:block}
 html[data-vf26] .vf26-header{background:color-mix(in srgb,var(--vfb2-card) 92%,transparent) !important;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--vfb2-line) !important;box-shadow:none !important;}
 html[data-vf26] .vf26-header .vf26-brand{padding:0;gap:0}
 body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-seg{display:none !important}
-body.vfb2-home:not(.vf26-app-page) .vf26-header{display:none !important}
-body.vfb2-home:not(.vf26-app-page) main.vfb2{padding-top:0 !important;margin-top:0 !important}
 
 /* ---------- Floating bottom dock (phones and tablets) ---------- */
 .vfb2-dock{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:70;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;
@@ -68,35 +66,8 @@ body.vfb2-home:not(.vf26-app-page) main.vfb2{padding-top:0 !important;margin-top
   text-decoration:none !important;font-size:11px;font-weight:500;background:none;border:0;cursor:pointer;transition:background-color .2s ease,color .2s ease}
 .vfb2-dock-link svg{width:24px;height:24px}
 .vfb2-dock-link.is-active{background:var(--vfb2-blue-soft);color:var(--vfb2-blue-deep) !important;font-weight:600}
-body.vfb2-on:not(.vf26-app-page){padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 body.vf26-app-page .vfb2-dock,body.vf26-app-page .vfb2-rail{display:none !important}
-/* keep floating helpers (WhatsApp, chat) above the dock */
-body.vfb2-on:not(.vf26-app-page) :is(.vf-wa-fab,.vf26-wa,.whatsapp-float,[class*="wa-float"],[class*="whatsapp-fab"]){bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important}
 
-/* ---------- Left rail (desktop) ---------- */
-.vfb2-rail{display:none}
-@media (min-width:1024px){
-  .vfb2-dock{display:none}
-  body.vfb2-on:not(.vf26-app-page){padding-bottom:0;padding-left:var(--vfb2-rail)}
-  body.vfb2-on:not(.vf26-app-page) .vf26-header{display:none !important}
-  body.vfb2-on:not(.vf26-app-page) main{padding-top:0 !important;margin-top:0 !important}
-  body.vfb2-on:not(.vf26-app-page) .vf26-phero{padding-top:56px !important}
-  .vfb2-rail{position:fixed;top:0;bottom:0;left:0;width:var(--vfb2-rail);z-index:65;display:flex;flex-direction:column;gap:2px;padding:26px 12px 22px;
-    background:var(--vfb2-canvas);border-right:1px solid var(--vfb2-line);overflow-y:auto}
-  .vfb2-rail-brand{display:flex;flex-direction:column;gap:6px;padding:0 12px 22px;text-decoration:none !important}
-  .vfb2-rail-brand .vfb2-wordmark img{height:34px}
-  .vfb2-rail-brand small{font-size:12.5px;color:var(--vfb2-mute)}
-  .vfb2-rail-nav{display:flex;flex-direction:column;gap:2px}
-  .vfb2-rail-link{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;color:var(--vfb2-ink) !important;text-decoration:none !important;
-    font-size:15px;font-weight:500;background:none;border:0;cursor:pointer;text-align:left;width:100%;transition:background-color .18s ease}
-  .vfb2-rail-link svg{width:20px;height:20px;color:var(--vfb2-mute)}
-  .vfb2-rail-link:hover{background:color-mix(in srgb,var(--vfb2-blue) 7%,transparent)}
-  .vfb2-rail-link.is-active{background:var(--vfb2-blue-soft);color:var(--vfb2-blue-deep) !important;font-weight:600}
-  .vfb2-rail-link.is-active svg{color:var(--vfb2-blue-deep)}
-  .vfb2-rail-sep{height:1px;background:var(--vfb2-line);margin:14px 12px}
-  .vfb2-rail-cta{margin:0 4px 8px;width:calc(100% - 8px)}
-  .vfb2-rail-foot{margin-top:auto;padding:0 12px;font-size:12.5px;line-height:1.55;color:var(--vfb2-mute)}
-}
 
 /* ---------- Home ---------- */
 main.vfb2{background:var(--vfb2-canvas);color:var(--vfb2-ink);padding-bottom:12px}
@@ -413,3 +384,53 @@ body.vfb2-admin .vf26-ws table :is(th,td){white-space:nowrap}
 .vfb2-fin-bar.is-entered i{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--vfb2-blue) 45%,transparent) 0 6px,color-mix(in srgb,var(--vfb2-blue) 22%,transparent) 6px 12px)}
 .vfb2-fin-legend{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:12.5px;line-height:1.4;color:var(--vfb2-mute)}
 .vfb2-fin-legend i{flex:none;width:14px;height:14px;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--vfb2-blue) 45%,transparent) 0 3px,color-mix(in srgb,var(--vfb2-blue) 22%,transparent) 3px 6px)}
+
+/* ---------- Website layout (Dec 25 2026, D: "vfitbah.com should no longer take the layout of an app but a website that
+   adjusts to both desktop and mobile"). No bottom dock and no left rail on public pages: one top navigation bar with the
+   page links and the consultation button on desktop, a menu button on phones and tablets. Content sits in one centred
+   1200px column. The business dashboard keeps its own navigation. ---------- */
+html[data-vf26] body:not(.vf26-app-page) .vf26-header-in{max-width:1280px;margin:0 auto;padding:0 20px;height:72px;box-sizing:border-box}
+html[data-vf26] body:not(.vf26-app-page) .vf26-header .vfb2-wordmark img{height:30px}
+html[data-vf26] body:not(.vf26-app-page) .vf26-header .vf26-seg{border:0 !important;background:none !important;box-shadow:none !important;padding:0 !important;gap:6px}
+html[data-vf26] body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-seg a{position:relative;border-radius:8px;padding:10px 12px;font-size:15px;font-weight:500;color:var(--vfb2-ink);background:none !important}
+html[data-vf26] body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-seg a:hover{color:var(--vfb2-blue-deep)}
+html[data-vf26] body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-seg a.on{color:var(--vfb2-blue-deep);font-weight:600}
+html[data-vf26] body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-seg a.on::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:var(--vfb2-blue)}
+html[data-vf26] body:not(.vf26-app-page) .vf26-header .vf26-btn{min-height:44px;padding:0 18px}
+@media (min-width:1024px){
+  body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-seg{display:inline-flex !important}
+  body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-menu-btn{display:none !important}
+}
+@media (max-width:1023px){
+  body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-seg{display:none !important}
+  body.vfb2-on:not(.vf26-app-page) .vf26-header .vf26-menu-btn{display:inline-flex !important}
+}
+html[data-vf26] body.vfb2-on:not(.vf26-app-page) main{padding-top:calc(72px + env(safe-area-inset-top,0px)) !important}
+html[data-vf26] body.vfb2-on:not(.vf26-app-page) .vf26-sheet{top:calc(72px + env(safe-area-inset-top,0px))}
+/* Home hero: a website banner, not an app card */
+.vfb2-signin{display:none !important}
+main.vfb2 .vfb2-hero{margin:12px 12px 0;width:auto;border-radius:22px;min-height:460px}
+.vfb2-hero-in{padding:22px 20px 26px}
+@media (min-width:760px){main.vfb2 .vfb2-hero{margin:16px 20px 0;min-height:520px}.vfb2-hero-in{padding:28px 36px 40px}}
+@media (min-width:1024px){
+  main.vfb2 .vfb2-hero{margin:20px auto 0;max-width:1216px;min-height:600px;border-radius:28px}
+  .vfb2-hero-in{padding:32px 56px 56px}
+  .vfb2 .vfb2-h1{font-size:clamp(44px,4.6vw,66px) !important;max-width:14ch}
+  .vfb2-lead{font-size:19px;max-width:40rem}
+  .vfb2-ask{max-width:40rem}
+  .vfb2-body{max-width:1280px;padding:0 32px}
+  .vfb2-sec{margin-top:56px}
+  .vfb2 .vfb2-h2{font-size:32px !important}
+  .vfb2-sub{font-size:15px}
+  html[data-vf26] main.vfb2 .vfb2-body>.vfb2-feature{max-width:1216px;margin-top:56px !important}
+}
+@media (min-width:1024px) and (max-width:1279px){main.vfb2 .vfb2-hero{margin-left:32px;margin-right:32px}}
+/* Inner page headers line up with the same column */
+html[data-vf26] body.vfb2-on:not(.vf26-app-page) .vf26-phero{padding-top:0 !important}
+html[data-vf26] body.vfb2-on:not(.vf26-app-page) .vf26-phero-in{padding-top:40px !important}
+@media (min-width:1024px){html[data-vf26] body.vfb2-on:not(.vf26-app-page) .vf26-phero-in{padding-top:72px !important}
+  html[data-vf26] body:not(.vf26-app-page) .vf26-header-in{padding:0 32px}}
+/* Footer: website footer */
+.vfb2-footer{margin-top:64px;padding:40px 20px 36px}
+@media (min-width:1024px){.vfb2-footer{padding:48px 20px 44px}}
+html[data-vf26] main.vfb2 .vfb2-hero{width:auto !important;box-sizing:border-box}
