@@ -557,7 +557,13 @@ function vfGalleryAll(){if(VF_GALLERY)return VF_GALLERY;
  }).then(function(list){if(list===null){VF_GALLERY=null;return [];}return list;});
  return VF_GALLERY;}
 function vfGalleryTime(x){return x.createdAt&&x.createdAt.toDate?x.createdAt.toDate():new Date(0);}
-function vfGalleryPublished(){return vfGalleryAll().then(function(l){return l.filter(function(x){return x.imageUrl&&x.status!=='draft'&&x.status!=='archived';}).sort(function(a,b){return vfGalleryTime(b)-vfGalleryTime(a);});});}
+/* Strongest change first (D, Dec 30 2026). Photos added after this list show ahead of it, newest first. */
+var VF_GALLERY_ORDER=['48JdcptNZOeb4OjfBBWd','JOe8aUeE3WKgjXZDGMgY','LyrblOnK9ZPI1EZ5JHcI','kLHU2CXLFhgaMI0uR16N','tag3UDrRmvjVmgDeZQNC','nGsWPrEfXkbSlokEm5xx','1JdGoI4gDHqHGGgV1W2E',
+ 'WG8PWVTKhabYgudasRE6','r8tcllYBn3mGi592nqh0','aXAMA3tSrWfxtHYrj3ck','IdSje0hu5E97lMCAN38i','t6rQNhcvV3Rkfsf1kNwb','V2y3C3bLtGzAH1WUouKP','oKKYl5nFVLAAi6JpbCf2',
+ 'Gl08gQoFJUPDOrnUQRFL','eUtm8PfBnpqkgSVjrY0I','Z6kqfDE1Lx5N8nlrCYmM','8c2PvXaDUL9kijBBipwt','Q1G4Qi6jBmhy71jnVYRL','FiBDRCdXRcke4oZNHDPM','KzH338YDcTj0bO9KXh7o',
+ 'Q65wFoWCAI295uZylozp','vcjSwkmpEx3ayBaloHRr','zuyy8zNcfxvLD0hdzsOz','5O9ZneWUCWOczpYD7w4B','Uk4xZBodk76WdFiSw0RR','w493OknH4dCmxPacBH8V','D6Cmp3o05sTTp0uEtzY5'];
+function vfGallerySort(a,b){var i=VF_GALLERY_ORDER.indexOf(a.id),j=VF_GALLERY_ORDER.indexOf(b.id);return i!==j?i-j:vfGalleryTime(b)-vfGalleryTime(a);}
+function vfGalleryPublished(){return vfGalleryAll().then(function(l){return l.filter(function(x){return x.imageUrl&&x.status!=='draft'&&x.status!=='archived';}).sort(vfGallerySort);});}
 function useGallery(){
  var gs=React.useState(null),g=gs[0],setG=gs[1];
  React.useEffect(function(){var live=true;vfGalleryPublished().then(function(l){if(live)setG(l);},function(){if(live)setG([]);});return function(){live=false;};},[]);
