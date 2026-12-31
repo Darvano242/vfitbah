@@ -1922,6 +1922,20 @@ function Vf4HeroVideo(){
   if(!('IntersectionObserver' in window))return;var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){var q=v.play();if(q&&q.catch)q.catch(function(){});}else v.pause();});io.observe(v);return function(){io.disconnect();};},[src]);
  return src?h('video',{ref:ref,className:'vfb2-hero-img vf4-video'+(on?' is-on':''),src:src,muted:true,loop:true,playsInline:true,autoPlay:true,preload:'auto',disablePictureInPicture:true,'aria-hidden':'true',tabIndex:-1,onPlaying:function(){setOn(true);}}):null;
 }
+/* A short silent clip further down the page: the still shows first, the clip loads when it is on screen, and it can be paused. */
+function Vf4Clip(p){
+ var ref=React.useRef(null),off=React.useRef(false);var a=React.useState(false),load=a[0],setLoad=a[1];var b=React.useState(false),paused=b[0],setPaused=b[1];
+ var c=navigator.connection||{},still=reduceMotion||c.saveData||/2g/.test(c.effectiveType||'');
+ function play(){var v=ref.current;if(v&&!off.current){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(function(){});}}
+ React.useEffect(function(){var v=ref.current;if(!v||!('IntersectionObserver' in window))return;
+  var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){setLoad(true);play();}else v.pause();},{threshold:.2});io.observe(v);return function(){io.disconnect();};},[]);
+ React.useEffect(function(){if(load)play();},[load]);
+ if(still)return h('img',{src:'/vf26/'+p.name+'.webp',alt:p.alt,loading:'lazy',decoding:'async',width:720,height:900});
+ return h(React.Fragment,null,
+  h('video',{ref:ref,src:load?'/vf26/'+p.name+'.mp4':undefined,poster:'/vf26/'+p.name+'.webp',muted:true,loop:true,playsInline:true,preload:'none',disablePictureInPicture:true,'aria-label':p.alt}),
+  h('button',{type:'button',className:'vf4-stop','aria-label':paused?'Play the video':'Pause the video',onClick:function(){off.current=!off.current;setPaused(off.current);if(off.current)ref.current.pause();else play();}},
+   svgEl(paused?'<path d="m7 4 13 8-13 8Z"/>':'<path d="M9 5v14"/><path d="M15 5v14"/>',{width:18,height:18})));
+}
 function Vf4Tile(p){return h('span',{className:'vf4-tile','aria-hidden':'true'},vfbIcon(p.name,22));}
 function HomePage4(props){
  var setCurrentPage=props.setCurrentPage;
@@ -1985,7 +1999,28 @@ function HomePage4(props){
   h('div',{className:'vf4-qs'},faq.map(function(q,i){return h('details',{key:i},h('summary',null,q[0],svgEl('<path d="m6 9 6 6 6-6"/>',{width:20,height:20,className:'vfb2-disc-chev'})),h('p',null,q[1]));})),
   navA('contact',go(setCurrentPage,'contact'),{className:'vfb2-more'},h(React.Fragment,null,'Ask us something else',icon('right',15)))):null;
 
- return h('main',{className:'vf26 vfb vfb2 vf4',id:'main'},hero,h('div',{className:'vfb2-body'},result,ways,how,coaches,questions));
+ /* Who trains with us (D, Dec 31 2026). Facts: Colby's 2025-26 track roster lists Deangelo Delancy, Nassau, C.R. Walker; the
+    camp post is from March 9 2024. The scholarship letter itself is never shown (it has his birth date). The door photo was
+    taken at MacFit Gym, which is not a VFITNESS gym, and says so on the picture. */
+ function person(o){return h('figure',{key:o.title,className:'vf4-pc'},
+   h('div',{className:'vf4-pc-m'},o.clip?h(Vf4Clip,{name:o.clip,alt:o.alt}):h('img',{src:o.src,alt:o.alt,loading:'lazy',decoding:'async',width:900,height:1125}),o.tag?h('span',{className:'vf4-pc-tag'},o.tag):null),
+   h('figcaption',null,h('small',null,o.over),h('h3',null,o.title),h('p',null,o.text)));}
+ var proof=h('section',{className:'vfb2-sec','aria-labelledby':'vf4-proof-h'},
+  h('h2',{id:'vf4-proof-h',className:'vfb2-h2b'},'From school athletes',h('span',null,' to Bahamian stars.')),
+  h('div',{className:'vf4-proof'},[
+   {src:'/vf26/proof-scholar.webp',alt:'Deangelo Delancy with his VFITNESS coach in the gym',over:'College athlete',title:'Off to college on a scholarship',
+    text:'Deangelo Delancy trained with VFITNESS. He went from C.R. Walker High School to Colby Community College in Kansas, on a track and field scholarship.'},
+   {clip:'proof-camp',alt:'Young baseball players doing speed drills with a VFITNESS coach',over:'Youth baseball',title:'Faster, stronger young ball players',
+    text:'Speed, jumping and strength drills with Coach Lyn’s Batters Box Hit Academy, at Empire Fitness.'},
+   {src:'/vf26/proof-stars.webp',alt:'Four men, two of them flexing, in front of a gym door with the VFITNESS logo',over:'Bahamian entertainers',title:'Names you know trained with us',
+    text:'DJ Ovadose, Vocab Bahamas and Zhaneo “Sarge” Newbold have all trained with VFITNESS.',tag:'Photo taken at MacFit Gym. This is not a VFITNESS gym.'}].map(person)));
+ var turn=h('section',{className:'vf4-turn','aria-labelledby':'vf4-turn-h'},
+  h('div',{className:'vf4-turn-m'},h(Vf4Clip,{name:'proof-lift',alt:'VFITNESS lifters doing heavy deadlifts'})),
+  h('div',{className:'vf4-turn-in'},h('h2',{id:'vf4-turn-h'},'Your turn.'),
+   h('p',null,'Tell us your goal. A coach will help you get there.'),
+   h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:consult},'Book a free consult',vfbIcon('arrow',19))));
+
+ return h('main',{className:'vf26 vfb vfb2 vf4',id:'main'},hero,h('div',{className:'vfb2-body'},result,proof,turn,ways,how,coaches,questions));
 }
 function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:window.VF_HOME_V3?HomePageV3:window.VF_HOME_BSE1?HomePageBSE:window.VF_HOME_BSE2?HomePageBSE2:HomePage4,props);}
 

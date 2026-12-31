@@ -99,3 +99,22 @@ html[data-vf26] main.vf4 .vf4-hero .vfb2-hero-img:not(#vfb2-x){object-position:5
 main.vf4 .vf4-hero:has(.vf4-video.is-on) .vfb2-hero-img:not(.vf4-video){opacity:1}
 main.vf4 .vf4-hero::before{background:linear-gradient(180deg,rgba(6,14,26,0) 0%,rgba(6,14,26,.1) 36%,rgba(6,14,26,.72) 66%,rgba(6,14,26,.92) 100%)}
 @media (min-width:760px){main.vf4 .vf4-hero::before{background:linear-gradient(180deg,rgba(6,14,26,0) 0%,rgba(6,14,26,.2) 40%,rgba(6,14,26,.85) 100%)}}
+
+/* Who trains with us: real people and what they went on to do (D, Dec 31 2026) */
+.vf4-proof{display:grid;gap:28px;margin-top:18px}
+.vf4-pc{margin:0;display:grid;gap:14px;align-content:start}
+.vf4-pc-m{position:relative;aspect-ratio:4/5;border-radius:20px;overflow:hidden;background:#15181d}
+.vf4-pc-m img,.vf4-pc-m video,.vf4-turn-m img,.vf4-turn-m video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.vf4-pc-tag{position:absolute;left:12px;right:12px;bottom:12px;width:fit-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:8px 13px;border-radius:14px;background:rgba(10,14,20,.82);color:#fff;font-size:13px;font-weight:600;line-height:1.35}
+.vf4-pc small{display:block;font-size:13px;font-weight:600;line-height:1.35;color:var(--vfb2-blue-deep)}
+html[data-vf26] main.vf4 .vf4-pc h3:not(#vfb2-x){margin:4px 0 0;font-size:20px !important;line-height:1.25 !important;color:var(--vfb2-ink)}
+.vf4-pc p{margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--vfb2-mute)}
+.vf4-turn{position:relative;overflow:hidden;border-radius:20px;background:#15181d;min-height:440px;display:flex;align-items:flex-end;margin-top:44px}
+.vf4-turn-m::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,14,26,.05) 20%,rgba(6,14,26,.88) 88%)}
+.vf4-turn-in{position:relative;z-index:1;padding:22px 20px;width:100%;box-sizing:border-box}
+html[data-vf26] main.vf4 .vf4-turn h2:not(#vfb2-x){margin:0;color:#fff;font-size:32px !important;line-height:1.1 !important}
+.vf4-turn p{margin:8px 0 18px;color:rgba(255,255,255,.92);font-size:17px;line-height:1.45}
+.vf4-turn .vfb-btn{width:100%;min-height:54px}
+.vf4-stop{position:absolute;z-index:2;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50% !important;background:rgba(10,14,20,.6);color:#fff;display:grid;place-items:center;cursor:pointer}
+@media (min-width:760px){.vf4-proof{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.vf4-turn{min-height:420px}.vf4-turn-in{padding:36px}.vf4-turn .vfb-btn{width:auto;padding:0 28px}.vf4-turn-m img,.vf4-turn-m video{object-position:50% 30%}}
+@media (min-width:760px){.vf4-turn{min-height:480px;align-items:center}.vf4-turn-m{position:absolute;top:0;bottom:0;right:0;width:46%}.vf4-turn-m::after{background:linear-gradient(90deg,#15181d 0,rgba(21,24,29,0) 45%)}.vf4-turn-in{max-width:54%}html[data-vf26] main.vf4 .vf4-turn h2:not(#vfb2-x){font-size:48px !important}}
