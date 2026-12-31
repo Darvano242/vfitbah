@@ -2010,7 +2010,7 @@ function HomePage4(props){
   h('div',{className:'vf4-proof'},[
    {src:'/vf26/proof-scholar.webp',alt:'Deangelo Delancy with his VFITNESS coach in the gym',over:'College athlete',title:'Off to college on a scholarship',
     text:'Deangelo Delancy trained with VFITNESS. He went from C.R. Walker High School to Colby Community College in Kansas, on a track and field scholarship.'},
-   {src:'/vf26/proof-coach.webp',alt:'A VFITNESS coach leading a speed drill',over:'Youth baseball',title:'Faster, stronger young ball players',
+   {clip:'proof-coach',alt:'A VFITNESS coach leading a speed drill',over:'Youth baseball',title:'Faster, stronger young ball players',
     text:'Speed, jumping and strength drills with Coach Lyn’s Batters Box Hit Academy, at Empire Fitness.'},
    {src:'/vf26/proof-stars.webp',alt:'Four men, two of them flexing, in front of a gym door with the VFITNESS logo',over:'Bahamian entertainers',title:'Names you know trained with us',
     text:'DJ Ovadose, Vocab Bahamas and Zhaneo “Sarge” Newbold have all trained with VFITNESS.',tag:'Photo taken at MacFit Gym. This is not a VFITNESS gym.'}].map(person)));
