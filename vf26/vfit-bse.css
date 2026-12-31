@@ -200,3 +200,20 @@ html[data-vf26] .vf26-shell-StartHereFlow [role="group"]>button[aria-pressed="tr
 html[data-vf26] .vf26-shell-StartHereFlow :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){min-height:52px;border-radius:14px !important;font-size:16px !important}
 html[data-vf26][data-vf-theme="light"] .vf26-shell-StartHereFlow .text-white{color:var(--vf-text) !important}
 html[data-vf26] .vf26-shell-StartHereFlow h1{letter-spacing:-.03em}
+
+/* One screen consultation request (Start Here) */
+.vf-short-lead{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--mu-text-dim)}
+.vf-short-asked{margin:0 0 18px;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.45;background:rgba(27,110,209,.1);color:inherit}
+.vf-short-label{margin:0 0 10px;font-size:16px;font-weight:600}
+.vf-short-goals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 20px;outline:none}
+.vf-short .vf-short-goal{min-height:52px;padding:8px 12px;border-radius:14px;border:1px solid rgba(127,140,155,.38);background:transparent;color:inherit;font-size:15px;font-weight:500;line-height:1.25;text-align:left}
+.vf-short .vf-short-goal.on{border-color:#1b6ed1;background:#1b6ed1;color:#fff;font-weight:600}
+.vf-short .vf-short-send{width:100%;min-height:54px;margin-top:6px;border:0;border-radius:16px;background:#1b6ed1;color:#fff;font-size:17px;font-weight:600}
+.vf-short-note{margin:12px 0 0;font-size:13px;line-height:1.45;text-align:center;color:var(--mu-text-dim)}
+.vf-short-account{display:block;width:100%;min-height:52px;margin:0 0 8px;border-radius:16px;border:1px solid rgba(127,140,155,.38);background:transparent;color:inherit;font-size:16px;font-weight:600}
+html .vf26-shell-StartHereFlow form.vf-short{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;overflow:visible}
+.vf-short .vf-short-goal:last-child:nth-child(odd){grid-column:1/-1}
+html:not([data-vf-theme="dark"]) .vf-short p[id$="-err"],html:not([data-vf-theme="dark"]) .vf-short label span{color:#b42318!important}
+html:not([data-vf-theme="dark"]) .max-w-xl:has(.vf-short) [role="alert"]>div{color:#b42318!important}
+html[data-vf-theme="dark"] .vf-short .vf-short-send{background:#5aa6f7;color:#0b1a2b}
+@media(max-width:350px){.vf-short-goals{grid-template-columns:1fr}}

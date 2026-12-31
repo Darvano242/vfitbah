@@ -83,6 +83,49 @@ once('const{password:_pw,waiver:_wv,...safeData}=data;',
 once('trainer:data.trainer,location:data.location,schedule:data.times.join','trainer:safeData.trainer,location:safeData.location,schedule:data.times.join');
 once('package:data.packageInterest,','package:safeData.packageInterest,');
 
+// 1g. One screen consultation request (Dec 30 2026): goal, name and WhatsApp. Most people left at the old account,
+// password and waiver steps. No account is created here; the signup page still takes the account and the waiver, so
+// both are done before anyone trains. Site buttons keep prefilling package, coach, location and training type.
+once('const needsAccount=!user;','const needsAccount=false;');
+once("Math.min(Math.max(d.step,0),3)","0");
+once('const validateContact=()=>{const f={};',"const validateContact=()=>{const f={};\n  if(!String(data.goal||'').trim())f.goal='Pick the goal closest to yours.';");
+once("const order=['name','whatsapp','email','password'];","const order=['goal','name','whatsapp'];");
+once("setStep(2);setTimeout(()=>showErrors(f),60);return;","showErrors(f);return;");
+{
+  const a=html.indexOf(' const steps=[\n  {title:"What is your main goal? Pick one."');const b=html.indexOf(' const total=steps.length;',a);
+  if(a<0||b<a)throw new Error('Start Here steps not found');
+  html=html.slice(0,a)+` const pickGoal=g=>{if(!data.goal){try{window.vfTrack&&window.vfTrack('inquiry_step_completed',{step:1});}catch(_){}}set('goal',g);};
+ const asked=[data.trainingType,data.packageInterest,data.trainer&&('Coach: '+data.trainer),data.location].filter(Boolean).join(', ');
+ const steps=[
+  {title:"Book your free consult",body:VH("form",{noValidate:true,className:"vf-short",onSubmit:e=>{e.preventDefault();submit();}},
+   VH("p",{className:"vf-short-lead"},"Three quick answers. A coach messages you on WhatsApp to set it up."),
+   asked?VH("p",{className:"vf-short-asked"},"You asked about: "+asked):null,
+   VH("div",{className:"vf-short-label",id:"sh-goal-label"},"What do you want to work on?"),
+   VH("div",{id:"sh-goal",tabIndex:-1,className:"vf-short-goals",role:"radiogroup",'aria-labelledby':'sh-goal-label','aria-describedby':fieldErrors.goal?'sh-goal-err':undefined},GOALS.map(g=>VH("button",{key:g,type:"button",role:"radio",'aria-checked':data.goal===g,className:"vf-short-goal"+(data.goal===g?" on":""),onClick:()=>pickGoal(g)},g))),
+   fieldErrors.goal?VH("p",{id:"sh-goal-err",className:"text-sm mb-4 font-semibold",style:{color:'#fca5a5'}},fieldErrors.goal):null,
+   field("YOUR NAME","name",{required:true,ph:"First and last name",ac:"name"}),
+   field("WHATSAPP NUMBER","whatsapp",{required:true,type:"tel",ph:"242 555 0123",ac:"tel",im:"tel"}),
+   VH("button",{type:"submit",disabled:submitting,'aria-busy':submitting?'true':undefined,className:"vf-short-send",style:{opacity:submitting?.6:1}},submitting?"Sending…":"Send my request"),
+   VH("p",{className:"vf-short-note"},"Free, with no account needed. We only use your number to talk about your training."))}];
+`+html.slice(b);
+}
+once('"START YOUR TRANSFORMATION · STEP "+(cur+1)+" OF "+total','"VFITNESS · NASSAU, THE BAHAMAS"');
+{
+  const a=html.indexOf('   VH("div",{className:"flex gap-1.5 mt-4",role:"progressbar",\'aria-label\':\'Application progress\'');const b=html.indexOf('\n',a);
+  if(a<0)throw new Error('Start Here progress bar not found');
+  html=html.slice(0,a).replace(/,\s*$/,'')+'),'+html.slice(b);
+}
+once('Your application could not be sent. Check your connection and press Submit again. Your answers are still here.','Your request could not be sent. Check your connection and press Send again. Your answers are still here.');
+once('I just submitted my Start Here application (reference ','I just asked for a free consult (reference ');
+once('"Your request has been received. A coach will contact you to discuss your goal and confirm a consultation. Want to move faster? Message us on WhatsApp and mention your reference."','"A coach will message you on WhatsApp to talk about your goal and set your free consult. Want to move faster? Message us now."');
+once('VH("button",{type:"button",onClick:()=>setCurrentPage(\'home\'),className:"text-sm font-bold",style:{color:\'var(--mu-text-dim)\',minHeight:\'44px\'}},"Back to Home")','!user?VH("button",{type:"button",onClick:()=>setCurrentPage(\'signup\'),className:"vf-short-account"},"Create my client account (optional)"):null,\n    VH("button",{type:"button",onClick:()=>setCurrentPage(\'home\'),className:"text-sm font-bold",style:{color:\'var(--mu-text-dim)\',minHeight:\'44px\'}},"Back to Home")');
+
+once("  try{await db.collection('coachingApplications').doc(applicationId).set(payload,{merge:true});saved=true;}catch(e1){}",
+  "  try{await Promise.race([db.collection('coachingApplications').doc(applicationId).set(payload,{merge:true}).then(()=>{saved=true;}),new Promise(r=>setTimeout(r,2500))]);}catch(e1){}/* never wait on Firestore for long: the request below is what reaches the team */");
+once("const set=(k,v)=>{setData(d=>({...d,[k]:v}));if(fieldErrors[k])","const set=(k,v)=>{setData(d=>({...d,[k]:v}));if(err)setErr('');if(fieldErrors[k])");
+
+once(`style:{color:'#5eead4'}},"Reference: "+appId`,`style:{color:'var(--mu-text-dim)'}},"Reference: "+appId`);
+
 // 1e. Refund and cancellation policy states the package expiry the system applies.
 once("['Session Packages','Unused in person training sessions may be eligible for credit. Sessions cancelled with less than 24 hours notice may be forfeited.']",
   "['Session Packages','Session packages expire 45 days after purchase. Time a package is paused by your coach is added back. Unused in person training sessions may be eligible for credit. Sessions cancelled with less than 24 hours notice may be forfeited.']");
