@@ -2020,7 +2020,7 @@ function HomePage4(props){
    h('p',null,'Tell us your goal. A coach will help you get there.'),
    h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:consult},'Book a free consult',vfbIcon('arrow',19))));
 
- return h('main',{className:'vf26 vfb vfb2 vf4',id:'main'},hero,h('div',{className:'vfb2-body'},result,proof,turn,ways,how,coaches,questions));
+ return h('main',{className:'vf26 vfb vfb2 vf4',id:'main'},hero,h('div',{className:'vfb2-body'},result,proof,turn,ways,how,coaches,h(StageCoach,{home:true,setCurrentPage:setCurrentPage}),questions));
 }
 function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:window.VF_HOME_V3?HomePageV3:window.VF_HOME_BSE1?HomePageBSE:window.VF_HOME_BSE2?HomePageBSE2:HomePage4,props);}
 
@@ -3813,6 +3813,18 @@ var TRAINERS=[
  {name:'Lanardo Mackey',first:'Lanardo',role:'Senior Personal Trainer and Partnerships Lead',specialty:'Weight loss and group training',experience:'7+ years',phone:'242-818-5128',rating:'4.9',accent:'#8869ec',bio:'Helps clients lose weight, improve conditioning and stay consistent through structured group and transformation coaching.',certs:['Sports Nutrition','Performance Coaching'],spec:['Weight loss','Conditioning','Group training']},
  {name:'Kevin Mackey',first:'Kevin',role:'Coach',specialty:'Body recomposition and group training',experience:'Team coach',phone:'242-454-9063',rating:'4.9',accent:'#F97066',bio:'Helps clients build structure, improve body composition and stay consistent through group training and accountability based coaching.',certs:['Group Training','Accountability Coaching'],spec:['Beginner coaching','Body recomposition','Group training']}
 ];
+/* Darvano in competition (his photo, D asked for it on the site Dec 31 2026). Team page: full card with a button. Home: smaller, links to the team. */
+function StageCoach(p){
+ return h('section',{className:'vf-stage'+(p.home?' is-home':''),'aria-labelledby':'vf-stage-h'},
+  h('div',{className:'vf-stage-m'},h('img',{src:'/vf26/darvano-stage.webp',alt:'Darvano Andrews posing on stage at a physique competition',width:900,height:1125,loading:'lazy',decoding:'async'})),
+  h('div',{className:'vf-stage-in'},
+   h('small',null,'Darvano Andrews, Founder and Head Coach'),
+   h('h2',{id:'vf-stage-h'},'Your coach has done the work too.'),
+   h('p',null,'The early sessions, the food plan, the days you don’t feel like it. Darvano has lived it all the way to the stage. You don’t have to compete. He uses what he learned to help you reach your own goal.'),
+   h('ul',null,['Men’s Physique competitor','Certified Personal Trainer','10 years of training experience'].map(function(x){return h('li',{key:x},icon('check',18),x);})),
+   p.home?navA('trainers',go(p.setCurrentPage,'trainers'),{className:'vfb2-more'},h(React.Fragment,null,'Meet Darvano and the team',icon('right',15))):
+    h('button',{type:'button',className:'vf26-btn vf26-btn-primary',onClick:lead(p.setCurrentPage,{})},'Book a free consult',icon('arrow',16,{className:'vf26-arrow'}))));
+}
 function TrainersPage(props){
  var setCurrentPage=props.setCurrentPage;useTop();
  return h('main',{className:'vf26 vf26-page'},
@@ -3820,6 +3832,7 @@ function TrainersPage(props){
    chips:[['users','2,000+ clients served'],['pin','3 Nassau locations'],['globe','Online coaching']],aside:h(CoachWidget,null),
    actions:[h('button',{key:'a',className:'vf26-btn vf26-btn-primary',onClick:lead(setCurrentPage,{})},'Get matched with a coach',icon('arrow',16,{className:'vf26-arrow'})),h('button',{key:'b',className:'vf26-btn vf26-btn-outline',onClick:go(setCurrentPage,'pricing')},'See pricing')]}),
   h('section',{className:'vf26-section tight'},h('div',{className:'vf26-wrap'},
+   h(StageCoach,{setCurrentPage:setCurrentPage}),
    h('div',{className:'vf26-trainer-grid'},TRAINERS.map(function(t,i){var initials=t.name.split(' ').map(function(x){return x[0];}).join('');
     return h(Reveal,{key:t.name,className:'vf26-trainer',delay:i*80,style:{'--acc':t.accent}},
      h('div',{className:'vf26-trainer-media'},t.photo?h('img',{src:t.photo,alt:t.name,loading:'lazy'}):[h('span',{key:'r',className:'ring'}),h('span',{key:'m',className:'mono'},initials)],
