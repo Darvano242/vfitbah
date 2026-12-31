@@ -1,0 +1,92 @@
+/* BSE's type and icons on VFITNESS (Dec 30 2026, D). Loaded last.
+   Type: the phone's own font (San Francisco on iPhone and Mac, Roboto on Android), titles 700, names and buttons 600, text 400,
+   on BSE's scale: 13 15 16 17 20 24 28. No web font is needed. Icons: Lucide, white on a solid rounded tile. */
+html[data-vf26]{
+  --vfb2-font:-apple-system,BlinkMacSystemFont,system-ui,"SF Pro Display","SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --vfb2-r-btn:12px;--vfb2-r-card:16px;
+}
+html[data-vf26][data-vf-theme="light"]{--vfb2-canvas:#ffffff;--vf-bg:#ffffff}
+html[data-vf-theme="dark"] .vfb2-ba.is-wait{background:#2b2c2e}
+html[data-vf26] body :is(h1,h2,h3):not(#vfb2-x){font-weight:700 !important}
+html[data-vf26] body h1:not(#vfb2-x){letter-spacing:-.022em !important}
+html[data-vf26] body h2:not(#vfb2-x){letter-spacing:-.016em !important}
+html[data-vf26] body h3:not(#vfb2-x){letter-spacing:-.008em !important}
+html[data-vf26] body :is(.vf26-btn,.vfb-btn):not(#vfb2-x){font-size:16px !important;font-weight:600 !important;letter-spacing:0}
+html[data-vf26] .vfb-btn svg,html[data-vf26] .vf4-tile svg{stroke-width:2;flex:none}
+
+/* The tile, as on BSE's sign-up form */
+.vf4-tile{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--vfb2-blue);color:var(--vfb2-blue-ink)}
+
+/* Hero: one main button */
+main.vf4 .vf4-hero{min-height:520px}
+main.vf4 .vf4-hero::before{background:linear-gradient(180deg,rgba(6,18,36,.12) 0%,rgba(6,18,36,.28) 38%,rgba(6,18,36,.86) 78%,rgba(6,18,36,.92) 100%)}
+main.vf4 .vf4-hero .vfb2-hero-img{object-position:50% 62%}
+main.vf4 .vf4-hero .vfb2-hero-in{gap:0}
+html[data-vf26] main.vf4 h1.vfb2-h1:not(#vfb2-x){font-size:clamp(34px,9.6vw,62px) !important;line-height:1.06 !important;letter-spacing:-.025em !important}
+main.vf4 .vfb2-h1 span{color:rgba(255,255,255,.8)}
+main.vf4 .vfb2-lead{font-size:17px;line-height:1.45;color:rgba(255,255,255,.92)}
+.vf4-acts{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:20px}
+html[data-vf26] .vf4-acts .vfb-btn{min-height:54px;font-size:17px !important}
+.vf4-second{display:grid;place-items:center;min-height:44px;color:#fff !important;font-size:15px;font-weight:600;text-decoration:underline !important;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.5) !important}
+@media (min-width:760px){.vf4-acts{flex-direction:row;align-items:center;gap:22px}.vf4-acts .vfb-btn{padding:0 28px}}
+
+/* Section titles */
+html[data-vf26] main.vf4 .vfb2-h2:not(#vfb2-x){font-size:24px !important;line-height:1.2 !important}
+html[data-vf26] main.vf4 .vfb2-h2b:not(#vfb2-x){font-size:28px !important;line-height:1.15 !important}
+main.vf4 .vfb2-sec{margin-top:40px}
+main.vf4 .vfb2-over{font-size:13px;letter-spacing:0;text-transform:none;margin-bottom:6px}
+main.vf4 .vfb2-p{font-size:15px;line-height:1.5;margin-top:10px}
+main.vf4 .vfb2-more{font-size:15px;margin-top:6px}
+
+/* Result */
+main.vf4 .vf4-result .vfb2-ba{aspect-ratio:1/1}
+main.vf4 .vfb2-feature-in{padding:20px 18px 18px}
+
+/* Three ways and the three steps: native rows */
+.vf4-rows{display:grid;gap:10px;margin-top:14px}
+html[data-vf26] body .vf4-row:not(#vfb2-x){display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:16px;border:1px solid var(--vfb2-line);border-radius:16px !important;background:var(--vfb2-card);color:var(--vfb2-ink) !important;text-align:left;text-decoration:none !important;cursor:pointer;transition:transform .15s ease}
+.vf4-row:active{transform:scale(.985)}
+.vf4-row-t{flex:1;min-width:0;display:grid;gap:2px}
+.vf4-row-t b,.vf4-steps b{font-size:17px;font-weight:600;line-height:1.25}
+.vf4-row-t small,.vf4-steps small{font-size:15px;line-height:1.4;color:var(--vfb2-mute)}
+.vf4-row-t em{margin-top:3px;font-style:normal;font-size:15px;font-weight:600;color:var(--vfb2-blue-deep)}
+.vf4-note{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--vfb2-mute)}
+.vf4-steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:20px}
+.vf4-steps li{display:flex;gap:14px;align-items:flex-start}
+.vf4-steps li>span:last-child{display:grid;gap:3px}
+
+/* Coaches */
+html[data-vf26] main.vf4 .vfb2-body>.vf4-coaches{margin-top:44px !important}
+main.vf4 .vfb2-checks{margin:14px 0 18px}
+main.vf4 .vfb2-checks li{font-size:16px}
+main.vf4 .vf4-coaches .vfb-btn{width:100%}
+
+/* Questions */
+.vf4-qs{margin-top:8px}
+.vf4-qs details{border-bottom:1px solid var(--vfb2-line)}
+.vf4-qs summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:10px 0;font-size:16px;font-weight:600;line-height:1.35;color:var(--vfb2-ink);cursor:pointer}
+.vf4-qs summary::-webkit-details-marker{display:none}
+.vf4-qs summary svg{flex:none}
+.vf4-qs details[open] summary svg{transform:rotate(180deg)}
+.vf4-qs p{margin:0 0 16px;font-size:15px;line-height:1.55;color:var(--vfb2-mute)}
+
+@media (min-width:760px){
+  .vf4-rows{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  html[data-vf26] body .vf4-row:not(#vfb2-x){flex-direction:column;align-items:flex-start;padding:22px}
+  .vf4-row .vfb2-chev{display:none}
+  .vf4-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+  .vf4-steps li{flex-direction:column}
+  main.vf4 .vf4-coaches .vfb-btn{width:auto;align-self:flex-start}
+  main.vf4 .vfb2-feature-in{padding:40px}
+  html[data-vf26] main.vf4 .vfb2-h2b:not(#vfb2-x){font-size:36px !important}
+}
+@media (min-width:1024px){html[data-vf26] main.vf4 .vfb2-h2:not(#vfb2-x){font-size:32px !important}main.vf4 .vfb2-sec{margin-top:64px}.vf4-faq{max-width:760px}}
+@media (max-width:350px){.vf4-row{padding:14px}.vf4-tile{width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce){.vf4-row{transition:none !important}}
+html[data-vf26] main.vf4 header.vf4-hero:not(#vfb2-x){min-height:560px !important;height:auto !important}
+@media (min-width:760px){html[data-vf26] main.vf4 header.vf4-hero:not(#vfb2-x){min-height:600px !important}}
+/* The client photo has a thin white border of its own: crop it off */
+main.vf4 .vf4-result .vfb2-ba-layer{background-size:208% auto}
+main.vf4 .vf4-result .is-before{background-position:3% 42%}
+main.vf4 .vf4-result .is-after{background-position:97% 42%}
+html[data-vf26][data-vf-theme="light"] body.vfb2-home .min-h-screen{background:#fff !important}

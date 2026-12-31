@@ -1879,7 +1879,93 @@ function HomePageBSE2(props){
 
  return h('main',{className:'vf26 vfb vfb2',id:'main'},hero,h('div',{className:'vfb2-body'},rows,grid,carousel,discs,feature,app));
 }
-function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:window.VF_HOME_V3?HomePageV3:window.VF_HOME_BSE1?HomePageBSE:HomePageBSE2,props);}
+/* ================= HOME, ONE JOB PER SECTION (Dec 30 2026, D: "fonts and the lucide icons replicate BSE") =================
+   Real Lucide shapes (0.475, the same set BSE uses) for every icon on the site, and the page in five parts: hero with one
+   button, a real result, three ways to train, how it starts, the coaches, then questions. Styles: vfit-home4.css.
+   window.VF_HOME_BSE2=true shows the earlier page. */
+Object.assign(VFB_ICON,{
+ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+ phone:'<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+ chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+ clip:'<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+ dumbbell:'<path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/>',
+ cal:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+ trend:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+ help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+ clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16.5 12"/>',
+ pin:'<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+ tag:'<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+ award:'<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',
+ star:'<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+ shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+ arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+ mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+ building:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>'
+});
+function Vf4Tile(p){return h('span',{className:'vf4-tile','aria-hidden':'true'},vfbIcon(p.name,22));}
+function HomePage4(props){
+ var setCurrentPage=props.setCurrentPage;
+ React.useEffect(function(){try{window.scrollTo(0,0);}catch(e){}},[]);
+ var consult=lead(setCurrentPage,{vf_lead_type:'Semi private'}),solo=lead(setCurrentPage,{vf_lead_type:'1 on 1'});
+ function appClick(path){return function(){vfTrack('vfit_app_link_clicked',{path:path});};}
+ var semi=PKG.semi,top=semi[semi.length-1];
+ var faq=[];try{faq=((typeof VF_FAQ!=='undefined'&&VF_FAQ)||[]).slice(0,5);}catch(e){}
+ var idea=String(VFX_IDEA),cut=idea.indexOf('. '),t1=cut>0?idea.slice(0,cut+1):idea,t2=cut>0?idea.slice(cut+2):'';
+
+ var hero=h('header',{className:'vfb2-hero vf4-hero'},
+  h('img',{className:'vfb2-hero-img',src:'/vf26/pbb26-1-group-sm.webp',srcSet:'/vf26/pbb26-1-group-sm.webp 720w, /vf26/pbb26-1-group.webp 1600w',sizes:'(min-width:1024px) 1100px, 100vw',alt:'VFITNESS clients and coaches together in Nassau',width:1600,height:1200,loading:'eager',decoding:'async',fetchpriority:'high'}),
+  h('div',{className:'vfb2-hero-in'},
+   h('p',{className:'vfb2-eye'},'Train Smart. Train Elite.'),
+   h('h1',{className:'vfb2-h1'},t1,t2?h('span',null,' '+t2):null),
+   h('p',{className:'vfb2-lead'},'Semi private coaching in Nassau, with up to 4 people in a group.'),
+   h('div',{className:'vf4-acts'},
+    h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:consult},'Book a free consult',vfbIcon('arrow',19)),
+    h('a',{className:'vf4-second',href:VFX_APP_START,target:'_blank',rel:'noopener noreferrer',onClick:appClick('home_hero')},'Not in Nassau? Try the app free'))));
+
+ var result=h('section',{className:'vfb2-feature vfb2-feature-app vf4-result','aria-labelledby':'vf4-result-h'},
+  h(VfbBeforeAfter,{item:{id:VFB2_BA_ID,description:'30 pounds lost in three and a half months of 1 on 1 training'}}),
+  h('div',{className:'vfb2-feature-in'},
+   h('p',{className:'vfb2-over'},'Real client, 1 on 1 training'),
+   h('h2',{id:'vf4-result-h',className:'vfb2-h2b'},'30 pounds down',h('span',null,' in three and a half months.')),
+   h('p',{className:'vfb2-p'},'Slide the photo to compare. Shared with the client’s permission. Results vary with consistency and nutrition.'),
+   navA('results',go(setCurrentPage,'results'),{className:'vfb2-more'},h(React.Fragment,null,'See more client results',icon('right',15)))));
+
+ function row(o){var inner=h(React.Fragment,null,h(Vf4Tile,{name:o.icon}),
+   h('span',{className:'vf4-row-t'},h('b',null,o.title),h('small',null,o.text),h('em',null,o.price)),icon('right',18,{className:'vfb2-chev'}));
+  return o.href?h('a',{key:o.title,className:'vf4-row',href:o.href,target:'_blank',rel:'noopener noreferrer',onClick:o.act},inner):h('button',{key:o.title,type:'button',className:'vf4-row',onClick:o.act},inner);}
+ var ways=h('section',{className:'vfb2-sec','aria-labelledby':'vf4-ways-h'},
+  h('h2',{id:'vf4-ways-h',className:'vfb2-h2'},'Three ways to train'),
+  h('div',{className:'vf4-rows'},[
+   {icon:'users',title:'Semi private',text:'Up to 4 people, 60 minutes, in Nassau',price:'$'+top.price+' for '+top.sessions+' sessions',act:consult},
+   {icon:'user',title:'1 on 1',text:'Your own coach, by request',price:'Ask about a place',act:solo},
+   {icon:'phone',title:'VFIT app',text:'Your workouts and food plan, anywhere',price:'7 days free, then from $19.99 a month',href:VFX_APP_START,act:appClick('home_ways')}].map(row)),
+  h('p',{className:'vf4-note'},'Gym membership is separate from VFITNESS packages.'),
+  navA('pricing',go(setCurrentPage,'pricing'),{className:'vfb2-more'},h(React.Fragment,null,'See all services and prices',icon('right',15))));
+
+ var how=h('section',{className:'vfb2-sec','aria-labelledby':'vf4-how-h'},
+  h('h2',{id:'vf4-how-h',className:'vfb2-h2'},'How it starts'),
+  h('ol',{className:'vf4-steps'},[
+   ['clip','Tell us your goal','Your goal, your name and your WhatsApp number. That’s it.'],
+   ['chat','A coach messages you','You talk about your goal and set your free consult.'],
+   ['dumbbell','Start training','Your coach confirms your plan and your group time before you pay.']].map(function(s){return h('li',{key:s[1]},h(Vf4Tile,{name:s[0]}),h('span',null,h('b',null,s[1]),h('small',null,s[2])));})));
+
+ var coaches=h('section',{className:'vfb2-feature vf4-coaches','aria-labelledby':'vf4-coach-h'},
+  h(VfbPhoto,{className:'vfb2-feature-img',src:'/vf26/team-four-2026-sm.webp',srcSet:'/vf26/team-four-2026-sm.webp 720w, /vf26/team-four-2026.webp 1600w',sizes:'(min-width:1024px) 1100px, 100vw',alt:'The four VFITNESS coaches together',loading:'lazy',decoding:'async'}),
+  h('div',{className:'vfb2-feature-in'},
+   h('h2',{id:'vf4-coach-h',className:'vfb2-h2b'},'You bring a few hours a week.',h('span',null,' We bring the plan.')),
+   h('ul',{className:'vfb2-checks'},['Coaching in Nassau since 2018','2,000+ clients served','A written plan, and every session logged'].map(function(x){return h('li',{key:x},h('span',{className:'vfb2-tick'},icon('check',14)),x);})),
+   h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:consult},'Book a free consult',vfbIcon('arrow',19)),
+   navA('trainers',go(setCurrentPage,'trainers'),{className:'vfb2-more'},h(React.Fragment,null,'Meet the coaches',icon('right',15)))));
+
+ var questions=faq.length?h('section',{className:'vfb2-sec vf4-faq','aria-labelledby':'vf4-faq-h'},
+  h('h2',{id:'vf4-faq-h',className:'vfb2-h2'},'Common questions'),
+  h('div',{className:'vf4-qs'},faq.map(function(q,i){return h('details',{key:i},h('summary',null,q[0],svgEl('<path d="m6 9 6 6 6-6"/>',{width:20,height:20,className:'vfb2-disc-chev'})),h('p',null,q[1]));})),
+  navA('contact',go(setCurrentPage,'contact'),{className:'vfb2-more'},h(React.Fragment,null,'Ask us something else',icon('right',15)))):null;
+
+ return h('main',{className:'vf26 vfb vfb2 vf4',id:'main'},hero,h('div',{className:'vfb2-body'},result,ways,how,coaches,questions));
+}
+function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:window.VF_HOME_V3?HomePageV3:window.VF_HOME_BSE1?HomePageBSE:window.VF_HOME_BSE2?HomePageBSE2:HomePage4,props);}
 
 /* ================= FOOTER ================= */
 function Footer(props){

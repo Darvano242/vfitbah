@@ -9,7 +9,7 @@ const here=__dirname;
 const site=path.join(root,'site');
 const indexPath=path.join(site,'index.html');
 const MARK='VFIT_2026_SITE_LAYER';
-const VERSION=require('crypto').createHash('md5').update(fs.readFileSync(path.join(here,'vfit-2026.js'))).update(fs.readFileSync(path.join(here,'vfit-2026.css'))).update(fs.readFileSync(path.join(here,'vfit-bse.css'))).update(fs.readFileSync(path.join(here,'vfit-bse2.css'))).digest('hex').slice(0,10);
+const VERSION=require('crypto').createHash('md5').update(fs.readFileSync(path.join(here,'vfit-2026.js'))).update(fs.readFileSync(path.join(here,'vfit-2026.css'))).update(fs.readFileSync(path.join(here,'vfit-bse.css'))).update(fs.readFileSync(path.join(here,'vfit-bse2.css'))).update(fs.readFileSync(path.join(here,'vfit-home4.css'))).digest('hex').slice(0,10);
 
 let html=fs.readFileSync(indexPath,'utf8');
 if(html.includes(MARK)){console.log('VFIT 2026 layer already applied');process.exit(0);}
@@ -178,7 +178,7 @@ html=html.slice(0,headClose)+head+html.slice(headClose);
 // The design layer must win over style blocks that sit later in the body, so it is linked again at the very end.
 const bodyClose=html.lastIndexOf('</body>');
 if(bodyClose<0)throw new Error('No </body>');
-html=html.slice(0,bodyClose)+`<link rel="stylesheet" href="/vf26/vfit-2026.css?v=${VERSION}" data-vf26-css-late>\n<link rel="stylesheet" href="/vf26/vfit-bse.css?v=${VERSION}" data-vf26-bse>\n<link rel="stylesheet" href="/vf26/vfit-bse2.css?v=${VERSION}" data-vf26-bse2>\n`+html.slice(bodyClose);
+html=html.slice(0,bodyClose)+`<link rel="stylesheet" href="/vf26/vfit-2026.css?v=${VERSION}" data-vf26-css-late>\n<link rel="stylesheet" href="/vf26/vfit-bse.css?v=${VERSION}" data-vf26-bse>\n<link rel="stylesheet" href="/vf26/vfit-bse2.css?v=${VERSION}" data-vf26-bse2>\n<link rel="stylesheet" href="/vf26/vfit-home4.css?v=${VERSION}" data-vf26-home4>\n`+html.slice(bodyClose);
 
 // Components must be defined before the main application script renders.
 const anchor='<script src="/vfp-programs.js';
@@ -490,5 +490,10 @@ for(const needle of ["{id:'kevin_mackey',name:'Kevin Mackey'}",'className:"vf26-
 for(const img of ['vfit-app-icon.webp','vfit-app-icon-180.png','welcome-glute-v1.webp','darvano-andrews.webp','strength-editorial-v1.webp','fuel-the-fire-v1.webp'])
   if(!fs.existsSync(path.join(outDir,img)))throw new Error('Missing image '+img);
 
+// The consultation form no longer makes an account, so the sign-in page sends new people to the account page.
+{const t="onClick:()=>setCurrentPage('starthere')",j=html.indexOf('"New here? Apply and create your account"'),i=html.lastIndexOf(t,j);if(j<0||i<0||j-i>400)throw new Error('Sign-in page link not found');
+ html=html.slice(0,i)+t.replace('starthere','signup')+html.slice(i+t.length,j)+'"New here? Create your account"'+html.slice(j+'"New here? Apply and create your account"'.length);}
+// The site uses the phone's own font, as BSE does (Dec 30 2026): no web font is downloaded.
+html=html.replace(/<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/g,'');
 fs.writeFileSync(indexPath,html);
 console.log('Applied VFIT 2026 app design layer ('+scripts.length+' inline scripts parsed).');
