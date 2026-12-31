@@ -3814,7 +3814,7 @@ var TRAINERS=[
  {name:'Kevin Mackey',first:'Kevin',role:'Coach',specialty:'Body recomposition and group training',experience:'Team coach',phone:'242-454-9063',rating:'4.9',accent:'#F97066',bio:'Helps clients build structure, improve body composition and stay consistent through group training and accountability based coaching.',certs:['Group Training','Accountability Coaching'],spec:['Beginner coaching','Body recomposition','Group training']}
 ];
 /* Darvano in competition (his photo, D asked for it on the site Dec 31 2026). Team page: full card with a button. Home: smaller, links to the team. */
-/* Both photos are cropped to the same place and size and are otherwise untouched. No dates or weights until D gives them. */
+/* Both photos are cropped to the same place and size and are otherwise untouched. June to December is from D (Dec 31 2026); no weights until he gives them. */
 function StageSlider(){
  var a=React.useState(50),x=a[0],setX=a[1],box=React.useRef(null),down=React.useRef(false);
  function at(e){var r=box.current.getBoundingClientRect();setX(Math.round(Math.max(3,Math.min(97,(e.clientX-r.left)/r.width*100))));}
@@ -3824,7 +3824,7 @@ function StageSlider(){
   h('img',{src:'/vf26/darvano-stage.webp',alt:'Darvano Andrews on stage at a physique competition',width:900,height:1125,loading:'lazy',decoding:'async',draggable:false}),
   h('div',{className:'cut'},h('img',{src:'/vf26/darvano-before.webp',alt:'Darvano Andrews before, in the same pose at home',width:900,height:1125,loading:'lazy',decoding:'async',draggable:false})),
   h('i',{'aria-hidden':'true'},h('b',null,svgEl('<path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/>',{width:24,height:24}))),
-  h('em',null,'Before'),h('em',null,'On stage'),
+  h('em',null,'Before: June'),h('em',null,'Stage: December'),
   h('input',{type:'range',min:3,max:97,value:x,'aria-label':'Compare before and on stage',onChange:function(e){setX(Number(e.target.value));}}));
 }
 function StageCoach(p){
@@ -3833,7 +3833,7 @@ function StageCoach(p){
   h('div',{className:'vf-stage-in'},
    h('small',null,'Darvano Andrews, Founder and Head Coach'),
    h('h2',{id:'vf-stage-h'},'Your coach has done the work too.'),
-   h('p',null,'Slide the photo to see it. The early sessions, the food plan, the days you don’t feel like it. Darvano did it all, right up to the stage. You don’t have to compete. He’ll help you do the work for your own goal.'),
+   h('p',null,'June to December. 6 months of work. Slide the photo to see it. The early sessions, the food plan, the days you don’t feel like it. Darvano did it all, right up to the stage. You don’t have to compete. He’ll help you do the work for your own goal.'),
    h('ul',null,['Men’s Physique competitor','Certified Personal Trainer','10 years of training experience'].map(function(x){return h('li',{key:x},icon('check',18),x);})),
    p.home?navA('trainers',go(p.setCurrentPage,'trainers'),{className:'vfb2-more'},h(React.Fragment,null,'Meet Darvano and the team',icon('right',15))):
     h('button',{type:'button',className:'vf26-btn vf26-btn-primary',onClick:lead(p.setCurrentPage,{})},'Book a free consult',icon('arrow',16,{className:'vf26-arrow'}))));
