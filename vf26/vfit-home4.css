@@ -95,3 +95,7 @@ html[data-vf26][data-vf-theme="light"] body.vfb2-home .min-h-screen{background:#
 .vf4-video.is-on{opacity:1}
 main.vf4 .vf4-hero:has(.vf4-video.is-on) .vfb2-hero-img:not(.vf4-video){opacity:0;transition:opacity .6s ease .3s}
 @media (max-width:759px){html[data-vf26] main.vf4 header.vf4-hero:not(#vfb2-x){min-height:min(76svh,680px) !important}}
+html[data-vf26] main.vf4 .vf4-hero .vfb2-hero-img:not(#vfb2-x){object-position:50% 0 !important}
+main.vf4 .vf4-hero:has(.vf4-video.is-on) .vfb2-hero-img:not(.vf4-video){opacity:1}
+main.vf4 .vf4-hero::before{background:linear-gradient(180deg,rgba(6,14,26,0) 0%,rgba(6,14,26,.1) 36%,rgba(6,14,26,.72) 66%,rgba(6,14,26,.92) 100%)}
+@media (min-width:760px){main.vf4 .vf4-hero::before{background:linear-gradient(180deg,rgba(6,14,26,0) 0%,rgba(6,14,26,.2) 40%,rgba(6,14,26,.85) 100%)}}

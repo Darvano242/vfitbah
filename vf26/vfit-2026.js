@@ -1926,8 +1926,10 @@ function HomePage4(props){
  var faq=[];try{faq=((typeof VF_FAQ!=='undefined'&&VF_FAQ)||[]).slice(0,5);}catch(e){}
  var idea=String(VFX_IDEA),cut=idea.indexOf('. '),t1=cut>0?idea.slice(0,cut+1):idea,t2=cut>0?idea.slice(cut+2):'';
 
+ /* The first frame of the video, so nothing jumps when it starts (D's own gym footage, Dec 30 2026). */
  var hero=h('header',{className:'vfb2-hero vf4-hero'},
-  h('img',{className:'vfb2-hero-img',src:'/vf26/pbb26-1-group-sm.webp',srcSet:'/vf26/pbb26-1-group-sm.webp 720w, /vf26/pbb26-1-group.webp 1600w',sizes:'(min-width:1024px) 1100px, 100vw',alt:'VFITNESS clients and coaches together in Nassau',width:1600,height:1200,loading:'eager',decoding:'async',fetchpriority:'high'}),
+  h('picture',null,h('source',{media:'(min-width:760px)',srcSet:'/vf26/home-hero-d.webp'}),
+   h('img',{className:'vfb2-hero-img',src:'/vf26/home-hero-m.webp',alt:'A VFITNESS coach watching a client train in a Nassau gym',width:720,height:1280,loading:'eager',decoding:'async',fetchpriority:'high'})),
   h(Vf4HeroVideo,null),
   h('div',{className:'vfb2-hero-in'},
    h('p',{className:'vfb2-eye'},'Train Smart. Train Elite.'),
