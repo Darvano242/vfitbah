@@ -90,3 +90,8 @@ main.vf4 .vf4-result .vfb2-ba-layer{background-size:208% auto}
 main.vf4 .vf4-result .is-before{background-position:3% 42%}
 main.vf4 .vf4-result .is-after{background-position:97% 42%}
 html[data-vf26][data-vf-theme="light"] body.vfb2-home .min-h-screen{background:#fff !important}
+/* Hero video: fades in over the photo once it is really playing */
+.vf4-video{opacity:0;transition:opacity .6s ease;pointer-events:none}
+.vf4-video.is-on{opacity:1}
+main.vf4 .vf4-hero:has(.vf4-video.is-on) .vfb2-hero-img:not(.vf4-video){opacity:0;transition:opacity .6s ease .3s}
+@media (max-width:759px){html[data-vf26] main.vf4 header.vf4-hero:not(#vfb2-x){min-height:min(76svh,680px) !important}}

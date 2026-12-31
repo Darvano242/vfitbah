@@ -1903,6 +1903,19 @@ Object.assign(VFB_ICON,{
  mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
  building:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>'
 });
+/* Video behind the headline. The photo shows first and stays for anyone with reduced motion or data saver on, or if the
+   phone will not play it. Silent, looping, one small file per screen shape, asked for only after the page has loaded. */
+function Vf4HeroVideo(){
+ var s=React.useState(''),src=s[0],setSrc=s[1];var o=React.useState(false),on=o[0],setOn=o[1];var ref=React.useRef(null);
+ React.useEffect(function(){
+  var c=navigator.connection||{};if(reduceMotion||c.saveData||/2g/.test(c.effectiveType||''))return;
+  var t;function go2(){t=setTimeout(function(){setSrc(window.innerWidth<760?'/vf26/home-hero-m.mp4':'/vf26/home-hero-d.mp4');},300);}
+  if(document.readyState==='complete')go2();else window.addEventListener('load',go2,{once:true});
+  return function(){clearTimeout(t);window.removeEventListener('load',go2);};},[]);
+ React.useEffect(function(){var v=ref.current;if(!v||!src)return;v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});
+  if(!('IntersectionObserver' in window))return;var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){var q=v.play();if(q&&q.catch)q.catch(function(){});}else v.pause();});io.observe(v);return function(){io.disconnect();};},[src]);
+ return src?h('video',{ref:ref,className:'vfb2-hero-img vf4-video'+(on?' is-on':''),src:src,muted:true,loop:true,playsInline:true,autoPlay:true,preload:'auto',disablePictureInPicture:true,'aria-hidden':'true',tabIndex:-1,onPlaying:function(){setOn(true);}}):null;
+}
 function Vf4Tile(p){return h('span',{className:'vf4-tile','aria-hidden':'true'},vfbIcon(p.name,22));}
 function HomePage4(props){
  var setCurrentPage=props.setCurrentPage;
@@ -1915,6 +1928,7 @@ function HomePage4(props){
 
  var hero=h('header',{className:'vfb2-hero vf4-hero'},
   h('img',{className:'vfb2-hero-img',src:'/vf26/pbb26-1-group-sm.webp',srcSet:'/vf26/pbb26-1-group-sm.webp 720w, /vf26/pbb26-1-group.webp 1600w',sizes:'(min-width:1024px) 1100px, 100vw',alt:'VFITNESS clients and coaches together in Nassau',width:1600,height:1200,loading:'eager',decoding:'async',fetchpriority:'high'}),
+  h(Vf4HeroVideo,null),
   h('div',{className:'vfb2-hero-in'},
    h('p',{className:'vfb2-eye'},'Train Smart. Train Elite.'),
    h('h1',{className:'vfb2-h1'},t1,t2?h('span',null,' '+t2):null),
