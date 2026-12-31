@@ -2,7 +2,7 @@ const test=require('node:test');const assert=require('node:assert/strict');const
 // Runs against the built site (node scripts/build.js first).
 const html=fs.readFileSync(path.join(__dirname,'../site/index.html'),'utf8');
 const built=html.includes('Book your free consult');
-const flow=html.slice(html.indexOf('function StartHereFlow('),html.indexOf('RESULTS / LOCATIONS / CONTACT PAGES'));
+const start=html.indexOf('const DRAFT_FIELDS=');const flow=html.slice(start,html.indexOf('\nfunction ',start));
 test('the consultation request asks only for goal, name and WhatsApp',{skip:!built},()=>{
   assert.ok(flow.includes('field("YOUR NAME","name"'));assert.ok(flow.includes('field("WHATSAPP NUMBER","whatsapp"'));
   assert.ok(!flow.includes('field("CREATE A PASSWORD"'));assert.ok(!flow.includes('id:"sh-waiver"'));
