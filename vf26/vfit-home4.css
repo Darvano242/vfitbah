@@ -151,3 +151,6 @@ html[data-vf-theme="light"] .vf26-page .vf26-command .vf26-lead{color:#4A5565}
 .vf-sl:focus-within{outline:3px solid #5DB2FF;outline-offset:-3px}
 .vf-stage.is-home .vf-stage-m{aspect-ratio:4/5}
 @media (min-width:760px){.vf-stage-m,.vf-stage.is-home .vf-stage-m{aspect-ratio:4/5}}
+/* Home page videos are locked in place: touches pass through to the page, so a pinch or a long press cannot open them full screen */
+main.vf4 video{pointer-events:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+main.vf4 video::-webkit-media-controls,main.vf4 video::-webkit-media-controls-start-playback-button{display:none !important;-webkit-appearance:none}

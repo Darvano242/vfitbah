@@ -1911,6 +1911,18 @@ Object.assign(VFB_ICON,{
 });
 /* Video behind the headline. The photo shows first and stays for anyone with reduced motion or data saver on, or if the
    phone will not play it. Silent, looping, one small file per screen shape, asked for only after the page has loaded. */
+/* Home page videos stay in their place on the page (D, Dec 31 2026): no full screen, picture in picture, casting or long press menu.
+   An iPhone can open an inline video full screen on a pinch, so touches go past the video (vfit-home4.css), and if a browser opens
+   one anyway it is closed again and carries on in the page. The Pause button still works. */
+function vf4Lock(v){
+ if(!v||v.vf4Locked)return;v.vf4Locked=true;var was=false;
+ ['playsinline','webkit-playsinline','disablepictureinpicture','disableremoteplayback'].forEach(function(k){v.setAttribute(k,'');});
+ v.setAttribute('controlslist','nofullscreen nodownload noremoteplayback');v.controls=false;
+ v.addEventListener('contextmenu',function(e){e.preventDefault();});
+ v.addEventListener('webkitbeginfullscreen',function(){was=!v.paused;try{v.webkitExitFullscreen();}catch(e){}});
+ v.addEventListener('webkitendfullscreen',function(){if(!was)return;var q=v.play();if(q&&q.catch)q.catch(function(){});});
+ v.addEventListener('fullscreenchange',function(){if(document.fullscreenElement===v&&document.exitFullscreen)document.exitFullscreen().catch(function(){});});
+}
 function Vf4HeroVideo(){
  var s=React.useState(''),src=s[0],setSrc=s[1];var o=React.useState(false),on=o[0],setOn=o[1];var ref=React.useRef(null);
  React.useEffect(function(){
@@ -1918,7 +1930,7 @@ function Vf4HeroVideo(){
   var t;function go2(){t=setTimeout(function(){setSrc(window.innerWidth<760?'/vf26/home-hero-m.mp4':'/vf26/home-hero-d.mp4');},300);}
   if(document.readyState==='complete')go2();else window.addEventListener('load',go2,{once:true});
   return function(){clearTimeout(t);window.removeEventListener('load',go2);};},[]);
- React.useEffect(function(){var v=ref.current;if(!v||!src)return;v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});
+ React.useEffect(function(){var v=ref.current;if(!v||!src)return;vf4Lock(v);v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});
   if(!('IntersectionObserver' in window))return;var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){var q=v.play();if(q&&q.catch)q.catch(function(){});}else v.pause();});io.observe(v);return function(){io.disconnect();};},[src]);
  return src?h('video',{ref:ref,className:'vfb2-hero-img vf4-video'+(on?' is-on':''),src:src,muted:true,loop:true,playsInline:true,autoPlay:true,preload:'auto',disablePictureInPicture:true,'aria-hidden':'true',tabIndex:-1,onPlaying:function(){setOn(true);}}):null;
 }
@@ -1927,7 +1939,7 @@ function Vf4Clip(p){
  var ref=React.useRef(null),off=React.useRef(false);var a=React.useState(false),load=a[0],setLoad=a[1];var b=React.useState(false),paused=b[0],setPaused=b[1];
  var c=navigator.connection||{},still=reduceMotion||c.saveData||/2g/.test(c.effectiveType||'');
  function play(){var v=ref.current;if(v&&!off.current){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(function(){});}}
- React.useEffect(function(){var v=ref.current;if(!v||!('IntersectionObserver' in window))return;
+ React.useEffect(function(){var v=ref.current;vf4Lock(v);if(!v||!('IntersectionObserver' in window))return;
   var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){setLoad(true);play();}else v.pause();},{threshold:.2});io.observe(v);return function(){io.disconnect();};},[]);
  React.useEffect(function(){if(load)play();},[load]);
  if(still)return h('img',{src:'/vf26/'+p.name+'.webp',alt:p.alt,loading:'lazy',decoding:'async',width:720,height:900});
