@@ -2018,7 +2018,8 @@ function HomePage5(props){
    h('p',{className:'vf5-small'},'3 quick answers. A coach messages you on WhatsApp.')),
   h('figure',{className:'vf5-result'},
    h(VfbBeforeAfter,{item:{id:VFB2_BA_ID,description:'30 pounds lost in three and a half months of 1 on 1 training'}}),
-   h('figcaption',null,h('b',null,'30 pounds down in three and a half months.'),' Real client, 1 on 1 training, shared with permission. Results vary.')));
+   h('figcaption',null,h('b',null,'30 pounds down in three and a half months.'),' Real client, 1 on 1 training, shared with permission. Results vary.'),
+   navA('results',go(setCurrentPage,'results'),{className:'vf5-more'},h(React.Fragment,null,'See all client results',icon('right',17)))));
 
  var doubts=h('section',{className:'vf5-sec','aria-label':'Questions people ask first'},h('ul',{className:'vf5-doubts'},
   h('li',null,h('h2',null,'“How much is it?”'),
@@ -2029,12 +2030,13 @@ function HomePage5(props){
 
  function person(o){return h('li',{key:o.title},
    h('div',{className:'vf5-pc'},h('img',{src:o.src,alt:o.alt,loading:'lazy',decoding:'async',width:900,height:1125,draggable:false}),o.tag?h('span',{className:'vf4-pc-tag'},o.tag):null),
-   h('h3',null,o.title),h('p',null,o.text));}
+   h('h3',null,o.title),h('p',null,o.text,o.link));}
  /* Facts and photo label: see the note in HomePage4. */
  var proof=h('section',{className:'vf5-sec','aria-labelledby':'vf5-proof-h'},
-  h('h2',{id:'vf5-proof-h',className:'vf5-h2'},'From school athletes to Bahamian stars'),
-  h('p',{className:'vf5-sub'},'Coaching in Nassau since 2018. 2,000+ clients served.'),
+  h('h2',{id:'vf5-proof-h',className:'vf5-h2'},'2,000+ clients served'),
+  h('p',{className:'vf5-sub'},'Coaching in Nassau since 2018.'),
   h('ul',{className:'vf5-proof',tabIndex:0,'aria-label':'People who trained with VFITNESS, swipe to see more'},[
+   {src:'/vf26/coaches-four.webp',alt:'The four VFITNESS coaches together',title:'Your four coaches',text:'Darvano, Chavese, Lanardo and Kevin. ',link:navA('trainers',go(setCurrentPage,'trainers'),{className:'vf5-link'},'Meet the team')},
    {src:'/vf26/proof-scholar.webp',alt:'Deangelo Delancy with his VFITNESS coach in the gym',title:'Off to college on a scholarship',text:'Deangelo Delancy went from C.R. Walker High School to a college in Kansas, on a track and field scholarship.'},
    {src:'/vf26/proof-stars.webp',alt:'Four men, two of them flexing, in front of a gym door with the VFITNESS logo',title:'Names you know',text:'DJ Ovadose, Vocab Bahamas and Zhaneo “Sarge” Newbold have all trained with VFITNESS.',tag:'Photo taken at MacFit Gym. This is not a VFITNESS gym.'},
    {src:'/vf26/darvano-stage.webp',alt:'Darvano Andrews on stage at a physique competition',title:'Your coach does the work too',text:'Founder Darvano Andrews got stage ready in 6 months, June to December.'},
