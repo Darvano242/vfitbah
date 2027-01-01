@@ -220,8 +220,8 @@ if(!html.includes('<title>'+NEW_TITLE+'</title>'))throw new Error('Title not upd
 <ul><li><a href="/services">Services and pricing</a></li><li><a href="/team">Coaching team</a></li><li><a href="/results">Client results</a></li><li><a href="/company">Company</a></li><li><a href="/contact">Contact</a></li><li><a href="/events/pink-beach-burn">PINK Beach Burn 2026</a></li></ul>
 <p>Licensed business in The Bahamas. Business Licence No. 20121990.</p>
 </main></noscript>`;
-  // Hero image starts loading with the page (largest image on the homepage).
-  html=html.replace('</head>','<link rel="preload" as="image" href="/vf26/pbb26-1-group.webp" imagesrcset="/vf26/pbb26-1-group-sm.webp 720w, /vf26/pbb26-1-group.webp 1600w" imagesizes="(min-width: 1024px) 50vw, 100vw">\n</head>');
+  // The home page's first picture (the client result) starts loading with the page. Home only, at the size the slider asks for.
+  html=html.replace('</head>',`<script>if(location.pathname==='/'){var l=document.createElement('link');l.rel='preload';l.as='image';l.fetchPriority='high';l.href='/_vercel/image?url='+encodeURIComponent('/api/gallery-photo?id=48JdcptNZOeb4OjfBBWd')+'&w='+((window.devicePixelRatio||1)*Math.min(window.innerWidth,560)>760?1080:640)+'&q=70';document.head.appendChild(l);}</script>\n</head>`);
   const bodyOpen=html.search(/<body[^>]*>/);
   if(bodyOpen<0)throw new Error('body tag not found');
   const bodyTagEnd=html.indexOf('>',bodyOpen)+1;

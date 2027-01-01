@@ -2034,7 +2034,62 @@ function HomePage4(props){
 
  return h('main',{className:'vf26 vfb vfb2 vf4',id:'main'},hero,h('div',{className:'vfb2-body'},result,proof,turn,ways,how,coaches,h(StageCoach,{home:true,setCurrentPage:setCurrentPage}),questions));
 }
-function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:window.VF_HOME_V3?HomePageV3:window.VF_HOME_BSE1?HomePageBSE:window.VF_HOME_BSE2?HomePageBSE2:HomePage4,props);}
+/* Home as a landing page with one job: book the free consult (D, Jan 1 2027, from Hormozi's landing page framework).
+   Headline, one line that explains it, a real result, one button, answers to the three big doubts, then proof. Photos only, no
+   video, so it opens fast. Every fact is one already on the site (PKG, VF_FAQ, the Dec 31 proof). window.VF_HOME_BSE4 = true
+   brings back the page before this one. */
+function HomePage5(props){
+ var setCurrentPage=props.setCurrentPage;
+ React.useEffect(function(){try{window.scrollTo(0,0);}catch(e){}},[]);
+ var consult=lead(setCurrentPage,{vf_lead_type:'Semi private'});
+ var semi=PKG.semi,top=semi[semi.length-1];
+ var idea=String(VFX_IDEA),cut=idea.indexOf('. '),t1=cut>0?idea.slice(0,cut+1):idea,t2=cut>0?idea.slice(cut+2):'';
+ var a=React.useRef(null),b=React.useRef(null);var bs=React.useState(false),bar=bs[0],setBar=bs[1];
+ /* On phones the button follows along, but only while neither of the two buttons on the page can be seen. */
+ React.useEffect(function(){if(!('IntersectionObserver' in window))return;var seen=new Map();
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){seen.set(e.target,e.isIntersecting||(e.target===b.current&&e.boundingClientRect.top<0));});setBar(!Array.from(seen.values()).some(Boolean));});
+  [a.current,b.current].forEach(function(el){if(el)io.observe(el);});return function(){io.disconnect();};},[]);
+ function button(){return h('button',{type:'button',className:'vfb-btn vfb-btn-primary',onClick:consult},'Book my free consult',vfbIcon('arrow',19));}
+
+ var hero=h('header',{className:'vf5-hero'},
+  h('div',null,
+   h('h1',{className:'vf5-h1'},t1,t2?h('span',null,' '+t2):null),
+   h('p',{className:'vf5-lead'},'Lose weight or get stronger with a coach in Nassau, in a group of up to 4 people.'),
+   h('div',{ref:a,className:'vf5-acts'},button()),
+   h('p',{className:'vf5-small'},'3 quick answers. A coach messages you on WhatsApp.')),
+  h('figure',{className:'vf5-result'},
+   h(VfbBeforeAfter,{item:{id:VFB2_BA_ID,description:'30 pounds lost in three and a half months of 1 on 1 training'}}),
+   h('figcaption',null,h('b',null,'30 pounds down in three and a half months.'),' Real client, 1 on 1 training, shared with permission. Results vary.')));
+
+ var doubts=h('section',{className:'vf5-sec','aria-label':'Questions people ask first'},h('ul',{className:'vf5-doubts'},
+  h('li',null,h('h2',null,'“How much is it?”'),
+   h('p',null,'$'+top.price+' for '+top.sessions+' sessions, 60 minutes each. The consult is free, and your coach confirms your plan and group time before you pay. Gym membership is separate. ',
+    navA('pricing',go(setCurrentPage,'pricing'),{className:'vf5-link'},'See all prices'))),
+  h('li',null,h('h2',null,'“I’ve never trained before.”'),h('p',null,'Most of our clients start as beginners. Your plan starts at your level from day one.')),
+  h('li',null,h('h2',null,'“I don’t have time.”'),h('p',null,'Most clients train 3 days a week. You and your coach set the days at your consult.'))));
+
+ function person(o){return h('li',{key:o.title},
+   h('div',{className:'vf5-pc'},h('img',{src:o.src,alt:o.alt,loading:'lazy',decoding:'async',width:900,height:1125,draggable:false}),o.tag?h('span',{className:'vf4-pc-tag'},o.tag):null),
+   h('h3',null,o.title),h('p',null,o.text));}
+ /* Facts and photo label: see the note in HomePage4. */
+ var proof=h('section',{className:'vf5-sec','aria-labelledby':'vf5-proof-h'},
+  h('h2',{id:'vf5-proof-h',className:'vf5-h2'},'From school athletes to Bahamian stars'),
+  h('p',{className:'vf5-sub'},'Coaching in Nassau since 2018. 2,000+ clients served.'),
+  h('ul',{className:'vf5-proof',tabIndex:0,'aria-label':'People who trained with VFITNESS, swipe to see more'},[
+   {src:'/vf26/proof-scholar.webp',alt:'Deangelo Delancy with his VFITNESS coach in the gym',title:'Off to college on a scholarship',text:'Deangelo Delancy went from C.R. Walker High School to a college in Kansas, on a track and field scholarship.'},
+   {src:'/vf26/proof-stars.webp',alt:'Four men, two of them flexing, in front of a gym door with the VFITNESS logo',title:'Names you know',text:'DJ Ovadose, Vocab Bahamas and Zhaneo “Sarge” Newbold have all trained with VFITNESS.',tag:'Photo taken at MacFit Gym. This is not a VFITNESS gym.'},
+   {src:'/vf26/darvano-stage.webp',alt:'Darvano Andrews on stage at a physique competition',title:'Your coach does the work too',text:'Founder Darvano Andrews got stage ready in 6 months, June to December.'},
+   {src:'/vf26/proof-kids.webp',alt:'A young baseball player working with a medicine ball',title:'Faster young ball players',text:'Speed and strength drills with Coach Lyn’s Batters Box Hit Academy.'}].map(person)));
+
+ var end=h('section',{className:'vf5-sec vf5-end','aria-labelledby':'vf5-end-h'},
+  h('h2',{id:'vf5-end-h',className:'vf5-h2'},'Tell us your goal. We’ll help you get there.'),
+  h('div',{ref:b,className:'vf5-acts'},button()),
+  h('a',{className:'vf5-link',href:VFX_APP_START.replace(/start$/,''),target:'_blank',rel:'noopener noreferrer',onClick:function(){vfTrack('vfit_app_link_clicked',{path:'home_end'});}},'Not in Nassau? Try the app free'));
+
+ return h('main',{className:'vf26 vfb vfb2 vf4 vf5',id:'main'},hero,doubts,proof,end,
+  h('div',Object.assign({className:'vf5-bar'+(bar?' is-on':'')},bar?{}:{inert:''}),button()));
+}
+function HomePage(props){return h(window.VF_HOME_CLASSIC?HomePageClassic:window.VF_HOME_V3?HomePageV3:window.VF_HOME_BSE1?HomePageBSE:window.VF_HOME_BSE2?HomePageBSE2:window.VF_HOME_BSE4?HomePage4:HomePage5,props);}
 
 /* ================= FOOTER ================= */
 function Footer(props){
