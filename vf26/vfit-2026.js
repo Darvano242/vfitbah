@@ -2061,7 +2061,7 @@ function Footer(props){
      h('a',{href:'https://www.instagram.com/xvfitnessx',target:'_blank',rel:'noopener noreferrer','aria-label':'Instagram'},icon('instagram',17)),
      h('a',{href:'https://www.facebook.com/xvfitnessx',target:'_blank',rel:'noopener noreferrer','aria-label':'Facebook'},icon('facebook',17)),
      h('a',{href:'https://www.tiktok.com/@xvfitnessx',target:'_blank',rel:'noopener noreferrer','aria-label':'TikTok'},icon('tiktok',17))),
-  h('p',{className:'vfb2-foot-licence'},'Licensed business in The Bahamas. Business Licence No. '+VF_LICENCE.no+', valid through '+VF_LICENCE.until+'.'),
+  h('p',{className:'vfb2-foot-licence'},'Licensed business in The Bahamas. Business Licence No. '+VF_LICENCE.no+(VF_LICENCE.until?', valid through '+VF_LICENCE.until:'')+'.'),
   h('p',{className:'vfb2-foot-base'},'© '+new Date().getFullYear()+' VFITNESS Training Services • Nassau, The Bahamas',h('br'),h('a',{href:'mailto:'+VF_EMAIL},VF_EMAIL),' · ',h('a',{href:VF_TEL},VF_PHONE)));
 }
 
@@ -2083,7 +2083,8 @@ Object.assign(I,{
  expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'
 });
 var VF_EMAIL='vfitnessbah@gmail.com';
-var VF_LICENCE={no:'20121990',act:'Business Licence Act, 2023',by:'Ministry of Finance, Department of Inland Revenue',until:'December 31, 2026'};
+/* until: the 2026 licence ended Dec 31 2026. D took the date off until it is renewed (Jan 1 2027). Put the new date here and it shows again. */
+var VF_LICENCE={no:'20121990',act:'Business Licence Act, 2023',by:'Ministry of Finance, Department of Inland Revenue',until:''};
 var VF_PHONE='242 454 9063',VF_TEL='tel:+12424549063';
 function waLink(ctx){try{if(typeof window.vfWa==='function')return window.vfWa(ctx||'contact');}catch(e){}return 'https://wa.me/12424549063';}
 function useTop(){React.useEffect(function(){try{window.scrollTo(0,0);}catch(e){}},[]);}
@@ -4219,7 +4220,7 @@ function AboutPage(props){
     h('div',null,
      h('p',{className:'vf26-kicker'},'Licensed business'),
      h('h3',null,'VFITNESS is a licensed business in The Bahamas.'),
-     h('p',null,'Business Licence No. '+VF_LICENCE.no+', issued by the '+VF_LICENCE.by+' under the '+VF_LICENCE.act+'. Licensed for personal training and exercise services, valid through '+VF_LICENCE.until+'.'))))),
+     h('p',null,'Business Licence No. '+VF_LICENCE.no+', issued by the '+VF_LICENCE.by+' under the '+VF_LICENCE.act+'. Licensed for personal training and exercise services'+(VF_LICENCE.until?', valid through '+VF_LICENCE.until:'')+'.'))))),
   h('section',{className:'vf26-section tight'},h('div',{className:'vf26-wrap'},
    h(SectionHead,{kicker:'Our standards',title:'What clients can expect.'}),
    h('div',{className:'vf26-values'},values.map(function(v,i){return h(Reveal,{key:v[0],className:'vf26-value',delay:i*60},h('span',{className:'n'},String(i+1).padStart(2,'0')),h('b',null,v[0]),h('p',null,v[1]));})))),
